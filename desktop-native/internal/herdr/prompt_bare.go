@@ -77,6 +77,9 @@ func ScreenDialog(screen string) bool {
 	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != nil {
 		return true
 	}
+	if row, _ := codexQueuedRow(lines); row >= 0 {
+		return true
+	}
 	h := hintRow(lines)
 	// Keys above the input box are the transcript's: a dialog takes its place.
 	return h >= 0 && !underInputBox(lines, h) && !InputBoxBelow(lines, h)
@@ -94,6 +97,9 @@ func InputBoxShows(screen string) bool {
 	lines := blankHcNotes(strings.Split(PromptStripAnsi(screen), "\n"))
 	// agy's and omp's approval panels stand over their input boxes.
 	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 {
+		return false
+	}
+	if row, _ := codexQueuedRow(lines); row >= 0 {
 		return false
 	}
 	h := hintRow(lines)

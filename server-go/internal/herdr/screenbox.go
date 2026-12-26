@@ -71,6 +71,9 @@ func InputBoxShows(screen string) bool {
 	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 {
 		return false
 	}
+	if row, _ := CodexQueuedRow(lines); row >= 0 {
+		return false
+	}
 	h := hintRow(lines)
 	if h < 0 {
 		for i := len(lines) - 1; i >= 0; i-- {
@@ -93,6 +96,9 @@ func InputBoxShows(screen string) bool {
 func DialogShows(screen string) bool {
 	lines := BlankHcNotes(crlf.Split(screen, -1))
 	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 {
+		return true
+	}
+	if row, _ := CodexQueuedRow(lines); row >= 0 {
 		return true
 	}
 	h := hintRow(lines)

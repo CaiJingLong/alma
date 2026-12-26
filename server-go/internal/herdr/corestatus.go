@@ -386,7 +386,7 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 			t.Set("status_ms", s.screenAskedAt[address])
 			continue
 		}
-		if jsonx.Truthy(reported) && (reported == "blocked" || c.AgentOf(t) != "claude") {
+		if jsonx.Truthy(reported) && (reported == "blocked" || (c.AgentOf(t) != "claude" && c.AgentOf(t) != "codex")) {
 			continue
 		}
 		agent := c.AgentOf(t)
@@ -439,7 +439,7 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 		if file != "" {
 			mtime, size, stOK = statFile(file)
 		}
-		if agent != "" && !stOK && firstScreenAgents[agent] {
+		if !jsonx.Truthy(reported) && agent != "" && !stOK && firstScreenAgents[agent] {
 			// No turn yet: the agent may be on its first screen, asking
 			// whether to trust the folder. That waits on the person, so
 			// Chat offers its choices; a task typed at it would answer it.
@@ -473,16 +473,30 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 			continue
 		}
 		if jsonx.Truthy(reported) {
-			if !turn.Asks {
-				entry.state = ""
+			if turn.Asks {
+				if entry.state != "blocked" {
+					entry.state = "blocked"
+					entry.since = now
+				}
+				t.Set("status", statusWith(status, "", "blocked", "ask"))
+				t.Set("status_ms", entry.since)
 				continue
 			}
-			if entry.state != "blocked" {
-				entry.state = "blocked"
-				entry.since = now
+			if turn.AsyncAsks {
+				s.readScreen(address, "")
+				if s.asking[address] {
+					if entry.state != "blocked" {
+						entry.state = "blocked"
+						entry.since = now
+					}
+					t.Set("status", statusWith(status, "", "blocked", "ask"))
+					t.Set("status_ms", entry.since)
+					continue
+				}
+			} else {
+				delete(s.asking, address)
 			}
-			t.Set("status", statusWith(status, "", "blocked", "ask"))
-			t.Set("status_ms", entry.since)
+			entry.state = ""
 			continue
 		}
 		state := turn.State
@@ -498,8 +512,15 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 			state = "idle"
 		}
 		// A tool that hasn't answered for a moment may be waiting to be allowed.
+		asks := turn.Asks
 		if turn.Asks {
 			state = "blocked"
+		} else if turn.AsyncAsks {
+			s.readScreen(address, "")
+			if s.asking[address] {
+				state = "blocked"
+				asks = true
+			}
 		} else if state == "working" && turn.ToolPending && now-entry.written > 1_500 {
 			s.readScreen(address, "")
 			if s.asking[address] {
@@ -513,7 +534,7 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 			entry.since = now
 		}
 		kindOut := ""
-		if turn.Asks {
+		if asks {
 			kindOut = "ask"
 		}
 		t.Set("status", statusWith(status, agent, state, kindOut))
