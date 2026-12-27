@@ -36,13 +36,23 @@ func TestCodexQueuedQuestionsDetection(t *testing.T) {
 	}
 
 	multi := strings.Join([]string{
+		"Here are the next steps:",
+		"1. Build the project",
+		"2. Run the unit tests",
+		"",
 		"• Queued follow-up inputs",
 		"  ? 2 questions",
 		"    ⇧← to answer",
+		"",
+		"› ",
+		"  ? for shortcuts",
 	}, "\n")
 	pm := ParsePrompt(multi)
 	if pm == nil || pm.Question == nil || *pm.Question != "2 questions waiting" {
 		t.Fatalf("multi prompt = %+v", pm)
+	}
+	if len(pm.Options) != 1 || !reflect.DeepEqual(pm.Options[0].Keys, [][]string{{"shift+left"}}) {
+		t.Fatalf("multi options = %+v", pm.Options)
 	}
 
 	// Normal queued follow-up user message (no "? N question" / "⇧← to answer")

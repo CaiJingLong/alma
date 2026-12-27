@@ -658,6 +658,33 @@ data class PendingPrompt(
      *  for word. The screen still says which question is up, where the
      *  cursor is and what is ticked. */
     fun aligned(calls: List<HerdrToolCall>): PendingPrompt {
+        if (isCodexQueuedPrompt) {
+            for (call in calls.asReversed()) {
+                if (call.name !in me.yetone.alma.chat.questionToolNames) continue
+                val (qs, firstIdx, remaining) = askUnansweredQuestions(call)
+                if (qs.isEmpty()) continue
+                val cur = qs[firstIdx]
+                val nextQuestion = cur["question"]?.string?.takeIf { it.isNotEmpty() } ?: this.question
+                var nextHeader = cur["header"]?.string.orEmpty()
+                if (qs.size > 1) {
+                    val pos = "Question ${firstIdx + 1}/${qs.size}"
+                    nextHeader = if (nextHeader.isEmpty()) pos else "$nextHeader · $pos"
+                }
+                val details = buildList {
+                    for (choice in cur["options"]?.array ?: emptyList()) {
+                        val label = choice["label"]?.string ?: choice.string ?: ""
+                        if (label.isNotEmpty()) add("• $label")
+                    }
+                    for (next in remaining) add("Next: $next")
+                }
+                return copy(
+                    question = nextQuestion,
+                    header = nextHeader.takeIf { it.isNotEmpty() } ?: this.header,
+                    context = if (details.isNotEmpty()) Context("", detail = details) else this.context,
+                )
+            }
+            return this
+        }
         for (call in calls.asReversed()) {
             if (call.name !in me.yetone.alma.chat.questionToolNames) continue
             val questions = call.input["questions"]?.array ?: continue
@@ -730,6 +757,9 @@ data class PendingPrompt(
         return if (s != null && ofOption >= s.second) ofOption + 1 else ofOption
     }
 
+    val isCodexQueuedPrompt: Boolean
+        get() = options.size == 1 && options[0].keys == listOf(listOf("shift+left"))
+
     /** Rows from the cursor down to `row`, negative when above. */
     fun steps(row: Int): Int? = cursor?.let { row - it }
 
@@ -782,6 +812,7 @@ data class PendingPrompt(
             // quoted higher up, took its place, and the card showed the second
             // of two while the screen asked the first (Discord: tuantuantrader).
             val seen = flat(screen)
+            val (qs, firstIdx, _) = askUnansweredQuestions(call)
             var lowest: Pair<Int, JsonValue>? = null
             for (q in questions) {
                 val words = flat(q["question"]?.string ?: "")
@@ -789,7 +820,7 @@ data class PendingPrompt(
                 val at = seen.lastIndexOf(words.take(24))
                 if (at >= 0 && at > (lowest?.first ?: -1)) lowest = at to q
             }
-            val q = lowest?.second ?: questions[0]
+            val q = lowest?.second ?: qs.getOrNull(firstIdx) ?: questions[0]
             val question = q["question"]?.string?.takeIf { it.isNotEmpty() } ?: return null
             val multi = q["multiSelect"]?.bool ?: false
             val options = (q["options"]?.array ?: emptyList()).mapIndexed { i, choice ->
@@ -853,6 +884,7 @@ data class PendingPrompt(
             agyApproval(whole)?.let { return it }
             ompApproval(whole)?.let { return it }
             ompSwitchSheet(whole)?.let { return it }
+            codexQueuedQuestions(whole)?.let { return it }
             val off = maxOf(0, whole.size - 40)
             var raw = whole.subList(off, whole.size)
             // A panel beside the prompt (Claude Code's diff view) shares its rows:
@@ -1127,8 +1159,9 @@ data class PendingPrompt(
          *  herdr.InputBoxShows. */
         fun inputBoxShows(screen: String): Boolean {
             val lines = blankHcNotes(screen.split("\n"))
-            // agy's and omp's approval panels stand over their input boxes.
-            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0) return false
+            // agy's and omp's approval panels, and Codex's queued async
+            // question indicator, stand over their input boxes.
+            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || codexQueuedRow(lines) != null) return false
             var h = hintRow(lines)
             if (h < 0) {
                 val last = lines.indexOfLast { trimFrame(it).isNotEmpty() }
@@ -1363,7 +1396,7 @@ data class PendingPrompt(
          *  herdr.ScreenDialog. */
         fun screenDialog(screen: String): Boolean {
             val lines = blankHcNotes(screen.split("\n"))
-            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != null) return true
+            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != null || codexQueuedRow(lines) != null) return true
             val h = hintRow(lines)
             // Keys above the input box are the transcript's: a dialog takes its place.
             return h >= 0 && !underInputBox(lines, h) && !inputBoxBelow(lines, h)
@@ -1463,6 +1496,60 @@ data class PendingPrompt(
                 if (m != null) Context(m.groupValues[1], command = m.groupValues[2]) else Context("", detail = body.toList())
             }
             return PendingPrompt(question ?: "Approve this action?", agyApprovalOptions, context = context)
+        }
+
+        private val codexQueuedCountRe = Regex("""(?i)^(?:[•●·]\s*)?\?\s+(\d+)\s+questions?\b""")
+        private val codexQueuedHintRe = Regex("""(?i)(?:⇧←|shift\+(?:←|left))\s+to\s+answer\b""")
+
+        /** Returns the line index of the `⇧← to answer` hint and the queued
+         *  question count when Codex's collapsed async question indicator is
+         *  visible near the bottom of the screen. Mirrors desktop-native's
+         *  `prompt_codex.go`. */
+        fun codexQueuedRow(lines: List<String>): Pair<Int, Int>? {
+            val start = maxOf(0, lines.size - 25)
+            for (i in lines.size - 1 downTo start) {
+                val t = trimFrame(lines[i])
+                if (!codexQueuedHintRe.containsMatchIn(t)) continue
+                var seen = 0
+                for (j in i - 1 downTo start) {
+                    if (seen >= 2) break
+                    val prev = trimFrame(lines[j])
+                    if (prev.isEmpty()) continue
+                    seen++
+                    val m = codexQueuedCountRe.find(prev)
+                    val count = m?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    if (count != null && count > 0) return i to count
+                }
+            }
+            return null
+        }
+
+        /** Turns Codex's collapsed async question indicator into a prompt
+         *  whose action sends `shift+left` to open the interactive overlay. */
+        fun codexQueuedQuestions(lines: List<String>): PendingPrompt? {
+            val (_, count) = codexQueuedRow(lines) ?: return null
+            val question = if (count > 1) "$count questions waiting" else "1 question waiting"
+            val label = if (count > 1) "Answer questions (⇧←)" else "Answer question (⇧←)"
+            return PendingPrompt(
+                question = question,
+                options = listOf(Option("1", label, selected = false, keys = listOf(listOf("shift+left")))),
+                hints = "⇧← to answer",
+            )
+        }
+
+        private fun askUnansweredQuestions(call: HerdrToolCall): Triple<List<JsonValue>, Int, List<String>> {
+            val qs = call.input["questions"]?.array ?: return Triple(emptyList(), 0, emptyList())
+            if (qs.isEmpty()) return Triple(emptyList(), 0, emptyList())
+            val result = call.result.orEmpty()
+            var first = -1
+            val remaining = mutableListOf<String>()
+            for ((i, q) in qs.withIndex()) {
+                val text = q["question"]?.string.orEmpty()
+                val answered = text.isNotEmpty() && result.isNotEmpty() && result.contains("\"$text\"=\"")
+                if (answered) continue
+                if (first < 0) first = i else if (text.isNotEmpty()) remaining += text
+            }
+            return Triple(qs, if (first < 0) 0 else first, remaining)
         }
 
         private val ompApprovalTopUni = Regex("""^[╭┌]─\s*(.*?)\s*─+[╮┐]$""")
