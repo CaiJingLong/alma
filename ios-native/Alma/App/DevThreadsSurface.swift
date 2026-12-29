@@ -76,19 +76,23 @@ struct DevThreadsSurface: View {
                 ]]])
             }
             // ALMA_DEV_THREADS_BOTS=1: Alma and two bots of the user's, in a
-            // room, over the chats.
+            // room, over the chats; =4: two bots more.
             if ProcessInfo.processInfo.environment["ALMA_DEV_THREADS_BOTS"] != nil {
-                let seed: [JSONValue] = [
+                var seed: [JSONValue] = [
                     ["id": "alma", "slug": "alma", "name": "Alma", "isDefault": true, "enabled": true],
                     ["id": "designer", "slug": "designer", "name": "Designer", "color": "#8b5cf6", "enabled": true, "dmThreadId": "c2"],
                     ["id": "pm", "slug": "pm", "name": "Product Manager", "color": "#f59e0b", "enabled": true],
                     ["id": "old", "slug": "old", "name": "Retired", "enabled": false],
                 ]
+                if ProcessInfo.processInfo.environment["ALMA_DEV_THREADS_BOTS"] == "4" {
+                    seed += [["id": "writer", "slug": "writer", "name": "Writer", "color": "#4a83d8", "enabled": true],
+                             ["id": "scout", "slug": "scout", "name": "Researcher", "color": "#3fa37a", "enabled": true]]
+                }
                 let room: JSONValue = ["threadId": "c3", "title": "Designer & Product Manager", "mode": "group", "members": [
                     ["botId": "designer", "slug": "designer", "name": "Designer", "color": "#8b5cf6"],
                     ["botId": "pm", "slug": "pm", "name": "Product Manager", "color": "#f59e0b"],
                 ]]
-                app.bots.devSeed(seed.compactMap(BotProfile.init), rooms: [room].compactMap(BotRoom.init))
+                app.bots.devSeed(seed.compactMap(BotProfile.init), rooms: [room].compactMap(BotRoom.init), arranged: false)
             }
             // ALMA_DEV_THREADS_HERDR=1: the Mac runs herdr (the bar's Agents button).
             if ProcessInfo.processInfo.environment["ALMA_DEV_THREADS_HERDR"] == "1" {
@@ -124,6 +128,11 @@ struct DevThreadsSurface: View {
                     for t in app.threads { kept.remove(t.id) }
                 }
                 app.useBackendForTesting(far)
+            }
+            if FakeSideChatBackend.enabled {
+                let side = FakeSideChatBackend(behind: nil)
+                app.useBackendForTesting(side)
+                app.devListen(side)
             }
             // ALMA_DEV_THREADS_FILES=1: a stand-in Mac serving the files a reply sent.
             if DevChatFilesFixture.enabled {
@@ -162,6 +171,10 @@ struct DevThreadsSurface: View {
                     ]]]
                 if env["ALMA_DEV_THREADS_SUBAGENT"] == "1", let task = ChatMessage(task) { rows.append(task) }
                 app.threadModel(for: id).devSeed(thread: thread, messages: rows, generating: false)
+                // ALMA_DEV_TOOL_MODE=ask|auto|bypass: that chat's permission mode.
+                if let mode = env["ALMA_DEV_TOOL_MODE"].flatMap(ToolMode.init(rawValue:)) {
+                    app.toolModes.devSeed(id, .init(mode: mode, asks: true))
+                }
                 // ALMA_DEV_THREADS_RETITLE=a|b|…: the open chat takes these
                 // titles one by one, 1.5s apart, round and round (a title
                 // the Mac names while the chat is open; empty: untitled).

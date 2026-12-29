@@ -8,11 +8,14 @@ enum ThreadsLayout: String, CaseIterable {
     case recents, projects
     /// The desktop GTD sidebar's arrangement: Favorites, the statuses, the labels.
     case gtd
+    /// Tool-model semantic grouping of sessions.
+    case smart
     var label: String {
         switch self {
         case .recents: String(localized: "Recents")
         case .projects: String(localized: "Projects")
         case .gtd: "GTD"
+        case .smart: String(localized: "Smart")
         }
     }
 }
@@ -43,9 +46,13 @@ struct ThreadsView: View {
     @State private var listHold = ListHold()
     /// Select mode: the chats picked, nil when it is off (ThreadPickBar).
     @State private var picking: Set<String>?
+    @State private var pickMemo = ObservedMemo<Set<String>, ThreadPickMenu>()
     @AppStorage(MacScope.active("threads.later")) private var laterRaw = ""
     @State private var snoozing: ChatThread?
     @State private var toast: UndoNote?
+    @State private var nextToast: UndoNote?
+    @State private var renamingSmartCategory: SmartCategory?
+    @State private var smartCategoryDraftName = ""
     /// ⌘K's panel is up.
     @State private var palette = false
     /// Bumped by ⌘F: the search field takes the keyboard.
@@ -93,6 +100,7 @@ struct ThreadsView: View {
     /// The bar stands along the right edge (iPhone Duo's outer display).
     @State private var rail = false
     @State private var reordering = false
+    @State private var railNewTabs = HerdrNewTabState()
     @State private var creatingProject = false
     /// The project whose more folders are being edited.
     @State private var foldersOf: Workspace?
@@ -103,6 +111,7 @@ struct ThreadsView: View {
     @State private var personalPast: [PersonalPastThread] = []
     /// Bots and rooms: their Manage and New Room sheets.
     @State private var managingBots = false
+    @State private var orderingBots = false
     @State private var newRoom: NewRoomRequest?
     @State private var botsError: String?
 
@@ -368,7 +377,11 @@ struct ThreadsView: View {
     private let refreshRoom: CGFloat = 36
 
     /// Tap: a new chat. Hold: a new chat in a project.
-    private var composeMenu: some View {
+    private var composeMenu: some View { composeMenu(titled: false) }
+
+    /// `titled` down a rail: folded into the system's "…", it goes by its
+    /// title (postmortem 643).
+    private func composeMenu(titled: Bool) -> some View {
         Menu {
             ForEach(projects) { ws in
                 Button { newChat(in: ws.id) } label: { Label { Text(ws.displayName) } icon: { MenuGlyph.folder } }
@@ -381,7 +394,11 @@ struct ThreadsView: View {
             .accessibilityIdentifier("threadsNewLead")
             Button { creatingProject = true } label: { Label("New Project…", systemImage: "folder.badge.plus") }
         } label: {
-            Label("New Chat", systemImage: "square.and.pencil").labelStyle(.iconOnly)
+            if titled {
+                Label("New Chat", systemImage: "square.and.pencil")
+            } else {
+                Label("New Chat", systemImage: "square.and.pencil").labelStyle(.iconOnly)
+            }
         } primaryAction: {
             newChat(in: nil)
         }
@@ -420,6 +437,19 @@ struct ThreadsView: View {
         .padding(.trailing, Theme.Spacing.gutter)
         .padding(.top, 2)
         .padding(.bottom, 8)
+    }
+
+    /// A list beside the page has no title of its own, its bar holding only
+    /// buttons: the computer's name and how the link to it stands head the
+    /// list, as they head a phone's. Opened out, a foldable said nowhere
+    /// whether the computer was reached (Discord: CHENTUOYAN).
+    private var computerRow: some View {
+        RouteTitleMenu(title: deviceTitle, quiet: true) {
+            MacSwitcherItems(showsRoute: true) { addingMac = true }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, ChatHome.margin)
+        .padding(.bottom, 4)
     }
 
     private var settingsButton: some View {
@@ -509,7 +539,7 @@ struct ThreadsView: View {
 
     /// Projects a new chat can be started in: root, durable workspaces.
     private var projects: [Workspace] {
-        ThreadGrouping.ordered(app.projectWorkspaces, order: app.projectOrder, id: \.id, name: \.displayName)
+        app.orderedProjects
     }
 
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -539,10 +569,8 @@ struct ThreadsView: View {
         // Background runs are off the list (the foot has a row for them),
         // unless the reader kept one; a search finds them.
         guard !q.isEmpty else { return base.filter { calls.contains($0.id) || !Self.tucked($0, favorited: app.isFavorited($0)) } }
-        return base.filter { t in
-            t.displayTitle.localizedCaseInsensitiveContains(q)
-                || (app.workspace(for: t)?.displayName.localizedCaseInsensitiveContains(q) ?? false)
-        }
+        let search = ChatSearch(q, projects: app.threadProjects)
+        return base.filter(search.finds)
     }
 
     /// What `rows` lays out, worked out over every chat.
@@ -555,6 +583,7 @@ struct ThreadsView: View {
         var scope: Set<String> = []
         var grouped: [ThreadGrouping.Group] = []
         var gtd: [ThreadGrouping.GTDSection] = []
+        var smart: [SmartSection] = []
         var pinned: [ChatThread] = []
         /// Each project card's chats, nested (no filter on it).
         var nestedGroups: [String: [ThreadGrouping.NestedThread]] = [:]
@@ -566,6 +595,14 @@ struct ThreadsView: View {
         var laterShown: [ChatThread] = []
         /// When each bot's and room's chat last moved: the faces' order.
         var spoke: [String: Date] = [:]
+    }
+
+    struct SmartSection: Equatable {
+        let id: String
+        let category: SmartCategory?
+        let title: String
+        let symbol: String
+        let threads: [ChatThread]
     }
 
     /// The view's own state `ListSections` reads; the model's is tracked.
@@ -580,6 +617,7 @@ struct ThreadsView: View {
         var spaceRaw: String
         var projectsSortRaw: String?
         var gtdSortRaw: String?
+        var smartState: SmartCategoriesState
     }
 
     private var listSections: ListSections {
@@ -587,7 +625,8 @@ struct ThreadsView: View {
                           personalEntryShown: personalEntryShown,
                           personalId: personalEntryShown ? PersonalThread.stored(for: app.pairing?.id) : nil,
                           projectScopeRaw: projectScopeRaw, spaceRaw: spaceRaw,
-                          projectsSortRaw: projectsSortRaw, gtdSortRaw: gtdSortRaw)
+                          projectsSortRaw: projectsSortRaw, gtdSortRaw: gtdSortRaw,
+                          smartState: layout == .smart ? app.smartCategories : .empty)
         return listMemo[layout](key, hold: listHold) { workOutSections() }
     }
 
@@ -617,6 +656,15 @@ struct ThreadsView: View {
             }
         } else if layout == .gtd {
             s.gtd = ThreadGrouping.gtdSections(threads: s.shown, labels: app.threadLabels, sort: ChatListSort.gtd(raw: gtdSortRaw), isFavorited: app.isFavorited, activeLeadIds: app.activeLeadIds, subagentWorkingIds: app.subagentWorkingIds)
+        } else if layout == .smart {
+            let grouped = app.smartCategories.group(s.shown, id: \.id)
+            var secs: [SmartSection] = grouped.buckets.map { b in
+                SmartSection(id: b.category.id, category: b.category, title: b.category.name, symbol: b.category.symbol, threads: b.items)
+            }
+            if !grouped.uncategorized.isEmpty {
+                secs.append(SmartSection(id: "__uncategorized__", category: nil, title: String(localized: "Uncategorized"), symbol: "square.stack.3d.up", threads: grouped.uncategorized))
+            }
+            s.smart = secs
         } else {
             s.nestedShown = ThreadGrouping.nested(s.shown)
         }
@@ -626,13 +674,13 @@ struct ThreadsView: View {
     }
 
     /// Whether a Lead's chats are folded under it in the list.
-    private func leadFolded(_ id: String) -> Bool { leadFlips[id] ?? app.foldLeadThreads }
+    private func leadFolded(_ id: String, isLead: Bool) -> Bool { leadFlips[id] ?? (isLead && app.foldLeadThreads) }
 
     /// `items` with each folded Lead's chats left out; a search lists every
     /// match, with no fold to flip.
     private func foldLeads(_ items: [ThreadGrouping.NestedThread], openId: String?, keep: Set<String>) -> [ThreadGrouping.NestedThread] {
         if searching { return items.map { var n = $0; n.kids = 0; return n } }
-        return ThreadGrouping.foldLeads(items, isFolded: leadFolded, openId: openId, keep: keep)
+        return ThreadGrouping.foldLeads(items, isFolded: { leadFolded($0.thread.id, isLead: $0.isLead) }, openId: openId, keep: keep)
     }
 
     /// Off the main list: a background run nobody favorited or pinned.
@@ -1028,7 +1076,12 @@ struct ThreadsView: View {
                             // the left, where its button is (Discord: 顺子).
                             .background(LeadingPush(firstIsLeading: { [personalHomeShown, path = $path] in
                                 personalHomeShown && path.wrappedValue.first == PersonalRoute.threads
-                            }).frame(width: 0, height: 0))
+                            }, list: LeadingPush.List(mayCome: { [personalHomeShown, path = $path] in
+                                personalHomeShown && path.wrappedValue.isEmpty
+                            }, set: { [path = $path] on in
+                                let to = on ? [PersonalRoute.threads] : []
+                                if path.wrappedValue != to { path.wrappedValue = to }
+                            })).frame(width: 0, height: 0))
                     }
                     // The tabs only over the list: her conversation and an
                     // open chat have their composer at the foot. Set on the
@@ -1122,7 +1175,11 @@ struct ThreadsView: View {
         .onChange(of: shownLive, initial: true) { _, now in
             if let now, now != shownKept { shownKept = now }
         }
-        .onChange(of: path) { _, now in
+        .onChange(of: path) { old, now in
+            // A page laid over Alma's home lets go of its keyboard. Left with
+            // the focus, UIKit raises it again as home comes back, SwiftUI
+            // isn't told, and the composer stays behind it (PM-701).
+            if personalHomeShown, old.isEmpty, !now.isEmpty { hideKeyboard() }
             app.chatListOpen = now.first == PersonalRoute.threads
             // Written only when it changes: each write tells every
             // @AppStorage in the app, and herdr's list (with a dozen of them)
@@ -1217,8 +1274,9 @@ struct ThreadsView: View {
     /// buttons out, which said each thing twice beside it (photo,
     /// 2026-12-23 03:32). Opened out upright the system lays it across the
     /// bottom, over the page's composer, so there it is hidden
-    /// (DuoHomeController) and those buttons are back.
-    private var duoTabs: Bool { Self.folds && duo.layout != .tall }
+    /// (DuoHomeController) and those buttons are back. The same in a low
+    /// window, half of a split screen.
+    private var duoTabs: Bool { Self.folds && duo.tabs }
     /// The herdr tab holds the Duo's home. Without the tabs (opened out
     /// upright) one home stays in the Alma tab and its list slides between
     /// the sides (DuoSidePager): moved to the herdr tab, a fresh split came
@@ -1270,8 +1328,11 @@ struct ThreadsView: View {
                     }
                 }
                 .toolbar { duoLeading }
-                .navigationDestination(for: String.self) { page($0) }
+                .toolbar { herdrRailTools }
+                .navigationDestination(for: String.self) { page($0).toolbar { herdrRailTools } }
             }
+            // Here, not on the list: the sidebar may be put away.
+            .modifier(HerdrNewTabAlerts(state: railNewTabs))
         } else {
             NavigationStack(path: detailPath) {
                 Group {
@@ -1284,13 +1345,18 @@ struct ThreadsView: View {
                     }
                 }
                 .toolbar { duoLeading }
+                // The rail's order: of two toolbars the outer one's
+                // buttons come first, and New Chat stands under the gear
+                // here as it does with a chat open.
+                .toolbar { railTools }
                 .toolbar { emptyPageTools }
-                .navigationDestination(for: String.self) { page($0) }
+                .navigationDestination(for: String.self) { page($0).toolbar { railTools } }
             }
             .computerCover(item: held($desktop, onPage: true)) { desktop in
                 ComputerSheet(live: desktop) { self.desktop = nil }
             }
             .addMacSheet(held($addingMac, onPage: true))
+            .apartSheet(isPresented: held($creatingProject, onPage: true)) { newProjectSheet }
         }
     }
 
@@ -1386,8 +1452,17 @@ struct ThreadsView: View {
     /// menu up; the list keeps them in its gear menu until it slides away
     /// again (Discord: Axel Burks).
     private var toolsBeside: Bool {
-        narrowBar && path.isEmpty && !inAgents && (Self.folds ? !duo.collapsed && (!duo.sidebarShown || duo.layout.sideBySide) : true)
+        (narrowBar || listRaised) && path.isEmpty && !inAgents && (Self.folds ? !duo.collapsed && (!duo.sidebarShown || duo.layout.sideBySide) : true)
     }
+
+    /// A Duo opened out on its side, the list beside the page and the rail
+    /// down the right edge. The list's bar held one button, New Chat, over a
+    /// blank strip as tall as a row and a half, while the rail stood empty
+    /// between its buttons and the tabs. There New Chat goes down the rail,
+    /// and the list goes up into the strip. The same with a chat open, its
+    /// gear on the rail as well: a bar that came and went with the page
+    /// moved the whole list on every tap.
+    private var listRaised: Bool { duoTabs && !duo.collapsed && duo.layout == .wide }
 
     /// The list is out of sight, and a sheet hung off it wouldn't show: the
     /// page shows the computer and the pairing sheet instead.
@@ -1429,15 +1504,65 @@ struct ThreadsView: View {
                         Haptics.selection()
                         desktop = ScreenLiveModel(app: app)
                     } label: {
-                        Image(systemName: "display")
+                        Label("Control Computer", systemImage: "display")
                     }
                     .accessibilityLabel("Control Computer")
                     .disabled(!app.status.isOnline)
                 }
-                Button { showSettings = true } label: { Image(systemName: "gearshape").desktopUpdateDot() }
+                Button { showSettings = true } label: { SettingsBarLabel() }
                     .accessibilityLabel("Settings")
                     .accessibilityIdentifier("threadsSettings")
             }
+        }
+    }
+
+    /// What the raised list's bar had (listRaised), down the rail: New Chat,
+    /// and with a page open the gear, which an empty page has already.
+    /// New Chat is the last to fold when the rail runs short.
+    @ToolbarContentBuilder
+    private var railTools: some ToolbarContent {
+        if listRaised {
+            if !toolsBeside {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                        devicesMenu
+                    } label: {
+                        SettingsBarLabel()
+                    }
+                    .accessibilityLabel("Settings")
+                }
+            }
+            #if compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) { composeMenu(titled: true) }
+                    .visibilityPriority(.high)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) { composeMenu(titled: true) }
+            }
+            #else
+            ToolbarItem(placement: .topBarTrailing) { composeMenu(titled: true) }
+            #endif
+        }
+    }
+
+    /// herdr's New Tab, down the rail for the same reason (listRaised). The
+    /// list's More is beside its heading: an open agent has a More of its
+    /// own on the rail, and two alike would say nothing of which is which.
+    @ToolbarContentBuilder
+    private var herdrRailTools: some ToolbarContent {
+        if listRaised {
+            ToolbarItem(placement: .topBarTrailing) { HerdrRailNewTab(state: railNewTabs) }
+            if #available(iOS 26.0, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+        }
+    }
+
+    private var devicesMenu: some View {
+        Menu {
+            MacSwitcherItems { addingMac = true }
+        } label: {
+            Label(app.switcherTitle ?? String(localized: "Devices"), systemImage: "desktopcomputer")
         }
     }
 
@@ -1446,12 +1571,12 @@ struct ThreadsView: View {
     private var duoLeading: some ToolbarContent {
         if Self.folds, duo.collapsed {
             ToolbarItem(placement: .topBarLeading) {
-                Button { duoBack() } label: { Image(systemName: "chevron.backward") }
+                Button { duoBack() } label: { Label("Back", systemImage: "chevron.backward") }
                     .accessibilityLabel("Back")
             }
         } else if Self.folds, duo.layout != .book {
             ToolbarItem(placement: .topBarLeading) {
-                Button { DuoHomeController.current?.toggleSidebar() } label: { Image(systemName: "sidebar.left") }
+                Button { DuoHomeController.current?.toggleSidebar() } label: { Label(duo.sidebarShown ? "Hide Sidebar" : "Show Sidebar", systemImage: "sidebar.left") }
                     .accessibilityLabel(duo.sidebarShown ? "Hide Sidebar" : "Show Sidebar")
             }
         }
@@ -1464,6 +1589,7 @@ struct ThreadsView: View {
         NavigationStack(path: agentsListPath) {
             AgentsHomeView(isActive: active)
                 .environment(\.agentSidebarSelection, agentSelection)
+                .environment(\.herdrRailNewTab, listRaised ? railNewTabs : nil)
                 // No Alma | herdr | Remote Desktop tabs up here: the title
                 // already names the side, and the bar (down a Duo's rail)
                 // holds the way back to the chats. Tabs under the title said
@@ -1482,16 +1608,6 @@ struct ThreadsView: View {
                     }
                 }
         }
-    }
-
-    /// The device switcher as a button, where the bar has no title for it.
-    private var deviceMenu: some View {
-        Menu {
-            MacSwitcherItems { addingMac = true }
-        } label: {
-            Image(systemName: "desktopcomputer")
-        }
-        .accessibilityLabel(app.switcherTitle ?? String(localized: "Devices"))
     }
 
     private var desktopButton: some View {
@@ -1522,8 +1638,12 @@ struct ThreadsView: View {
             .onChange(of: app.revealRepliesTick) {
                 guard !needsYou.isEmpty || !newReplies.isEmpty else { return }
                 let waiting = Set((needsYou + newReplies).map(\.id))
-                guard let line = listLines.first(where: { $0.chat.map { waiting.contains($0.thread.id) } ?? false }) else { return }
-                withAnimation(Motion.snappy) { proxy.scrollTo(line.id, anchor: .center) }
+                let lines = listLines
+                guard let at = lines.firstIndex(where: { $0.chat.map { waiting.contains($0.thread.id) } ?? false }) else { return }
+                // A long way is cut: every row a slide passes is built in its
+                // first frame, here in the middle of the page sliding away
+                // (postmortem 689).
+                withAnimation(listHold.nearTop && at < 30 ? Motion.snappy : nil) { proxy.scrollTo(lines[at].id, anchor: .center) }
             }
         }
         .threadsListStyle(sidebar: inSidebar)
@@ -1605,7 +1725,7 @@ struct ThreadsView: View {
                              fadeColor: inSidebar ? nil : pageFill))
         // A sidebar's bar has no room for the title beside its buttons,
         // and the road glyph alone between the groups looked stranded:
-        // there the road is a badge on the computer's button instead.
+        // there the title heads the list instead (computerRow).
         // The title names the computer whose conversations these are, and
         // switches to another one (or pairs one more).
         // Beside the Duo's rail the buttons go down the side and leave the
@@ -1621,7 +1741,8 @@ struct ThreadsView: View {
         .toolbar {
             // With no chat open the gear menu's tools are on the empty page
             // (emptyPageTools), and the split view's own sidebar button stays.
-            if narrowBar, !toolsBeside {
+            // Raised, the list has no bar at all (railTools).
+            if narrowBar, !toolsBeside, !listRaised {
                 // Settings, the computer and hiding the list share one
                 // menu, the sidebar button steps out (below), so the Agents
                 // and new-chat buttons keep their place in the bar: at 260
@@ -1629,11 +1750,7 @@ struct ThreadsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-                        Menu {
-                            MacSwitcherItems { addingMac = true }
-                        } label: {
-                            Label(app.switcherTitle ?? String(localized: "Devices"), systemImage: "desktopcomputer")
-                        }
+                        devicesMenu
                         if app.hasScreen() {
                             Button {
                                 Haptics.selection()
@@ -1649,41 +1766,39 @@ struct ThreadsView: View {
                             Label("Hide Sidebar", systemImage: "sidebar.left")
                         }
                     } label: {
-                        Image(systemName: "gearshape").desktopUpdateDot()
+                        SettingsBarLabel()
                     }
                     .accessibilityLabel("Settings")
                 }
-            } else if rail, !narrowBar {
+            } else if rail, !narrowBar, !listRaised {
                 // With the bar stood up along the right edge, a leading
                 // button stays alone up top while the rest go down the
                 // side: all of them go to the side. The computer goes
                 // without its road badge here (the title shows the road):
                 // an overlaid label keeps a button out of the rail, up top.
-                // No device button: the title up top is the switcher, and
-                // a "desktopcomputer" over a "display" read as one icon twice.
+                // No device button: the title over the list is the switcher,
+                // and a "desktopcomputer" over a "display" read as one icon twice.
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape").desktopUpdateDot() }
+                    Button { showSettings = true } label: { SettingsBarLabel() }
                     // Down the rail the computer is the tab bar's Remote Desktop.
                     if !duoTabs, app.hasScreen() {
                         Button {
                             Haptics.selection()
                             desktop = ScreenLiveModel(app: app)
                         } label: {
-                            Image(systemName: "display")
+                            Label("Control Computer", systemImage: "display")
                         }
                         .accessibilityLabel("Control Computer")
                         .disabled(!app.status.isOnline)
                     }
                 }
-            } else if split, !narrowBar {
+            } else if split, !narrowBar, !listRaised {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape").desktopUpdateDot() }
+                    Button { showSettings = true } label: { SettingsBarLabel() }
                         .accessibilityLabel("Settings")
                         .accessibilityIdentifier("threadsSettings")
                 }
                 if app.hasScreen() { ToolbarItem(placement: .topBarLeading) { desktopButton } }
-                // The sidebar's bar has no title to open it from.
-                ToolbarItem(placement: .topBarLeading) { deviceMenu }
             } else if !split, !sidebarLike {
                 // A phone: one circle a side of the title, so it sits in
                 // the middle. Settings and the computer in one capsule on
@@ -1691,7 +1806,7 @@ struct ThreadsView: View {
                 // centre, and the road glyph showed on the screen icon
                 // and again beside the title.
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape").desktopUpdateDot() }
+                    Button { showSettings = true } label: { SettingsBarLabel() }
                         .accessibilityLabel("Settings")
                         .accessibilityIdentifier("threadsSettings")
                 }
@@ -1701,7 +1816,7 @@ struct ThreadsView: View {
                             Haptics.selection()
                             desktop = ScreenLiveModel(app: app)
                         } label: {
-                            Image(systemName: "display")
+                            Label("Control Computer", systemImage: "display")
                         }
                         .accessibilityLabel("Control Computer")
                         .disabled(!app.status.isOnline)
@@ -1736,7 +1851,7 @@ struct ThreadsView: View {
                     .accessibilityLabel("Agents")
                 }
             }
-            if !bottomBar, !sidebarLike {
+            if !bottomBar, !sidebarLike, !listRaised {
                 ToolbarItem(placement: .topBarTrailing) { composeMenu }
             }
         }
@@ -1744,7 +1859,7 @@ struct ThreadsView: View {
         // Over Alma's home the header is the page's own (listHeader): the
         // bar's items, moved by iOS in a layer of their own, came in half a
         // beat behind the page on every swipe.
-        .toolbar(headerInPage ? .hidden : .automatic, for: .navigationBar)
+        .toolbar(headerInPage || listRaised ? .hidden : .automatic, for: .navigationBar)
         // …and a hidden bar takes the edge swipe back with it: keep it.
         .background { if headerInPage { EdgeSwipeBack().frame(width: 0, height: 0) } }
         .modifier(BottomBarSearch(on: bottomBar && !sidebarLike, query: $query, compose: composeMenu))
@@ -1755,20 +1870,20 @@ struct ThreadsView: View {
         }
         .overlay(alignment: .bottom) {
             if let picked = picking, toast == nil {
-                ThreadPickBar(count: picked.count, allFavorited: pickedAllFavorited, favorite: favoritePicked, delete: deletePicked) {
+                ThreadPickBar(count: picked.count, allFavorited: pickedAllFavorited, canArchive: canArchivePicked, favorite: favoritePicked, archive: archivePicked, delete: deletePicked) {
                     Haptics.selection()
                     withAnimation(Motion.snappy) { picking = nil }
                 }
                 .padding(.bottom, 8)
             }
             if let toast {
-                UndoToast(text: toast.text) {
+                UndoToast(text: toast.text, undo: toast.undo.map { undo in {
                     Haptics.selection()
                     withAnimation(Motion.snappy) {
-                        toast.undo()
+                        undo()
                         self.toast = nil
                     }
-                }
+                } })
                 .id(toast.id)
                 .padding(.bottom, 8)
             }
@@ -1776,7 +1891,13 @@ struct ThreadsView: View {
         .cut()
         .onAppear(perform: devPick)
         .task(id: toast?.id) {
-            guard toast != nil else { return }
+            guard toast != nil else {
+                if let next = nextToast {
+                    nextToast = nil
+                    withAnimation(Motion.snappy) { toast = next }
+                }
+                return
+            }
             try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.environment["ALMA_DEV_TOAST_HOLD"] != nil ? 60 : 4))
             guard !Task.isCancelled else { return }
             toast?.commit?()
@@ -1786,6 +1907,7 @@ struct ThreadsView: View {
         .onDisappear {
             toast?.commit?()
             toast = nil
+            nextToast = nil
         }
         // The toggle steps out only while the list is on show, its place
         // taken by the gear menu's Hide Sidebar. Hidden, the list's menu
@@ -1798,7 +1920,11 @@ struct ThreadsView: View {
             // titles, and while refreshing the spinner in the room it opens
             // up. Pulling moves the list underneath, not this.
             VStack(spacing: 0) {
+                // No bar over the list: some air, which the titles keep
+                // once they are stuck at the top.
+                if listRaised { Color.clear.frame(height: RaisedList.air) }
                 if headerInPage { listHeader }
+                if split { computerRow }
                 if inSidebar {
                     if facesShown { faces.padding(.top, 4).padding(.bottom, 12) }
                     titlesHeader
@@ -1824,22 +1950,20 @@ struct ThreadsView: View {
         .computerCover(item: held($desktop, onPage: false)) { desktop in
             ComputerSheet(live: desktop) { self.desktop = nil }
         }
-        .sheet(isPresented: $reordering) { ProjectOrderView() }
-        .sheet(isPresented: $managingBots) { BotsDirectorySheet() }
-        .sheet(isPresented: $creatingBot) { CreateBotSheet() }
+        .apartSheet(isPresented: $reordering, size: .half) { ProjectOrderView() }
+        .apartSheet(isPresented: $managingBots) { BotsDirectorySheet() }
+        .apartSheet(isPresented: $orderingBots, size: .half) { BotsOrderView() }
+        .apartSheet(isPresented: $creatingBot) { CreateBotSheet() }
         .alert(botsError ?? "", isPresented: Binding(get: { botsError != nil }, set: { if !$0 { botsError = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(item: $newRoom) { r in
+        .apartSheet(item: $newRoom) { r in
             // The new room opens, as the desktop's New room does.
             CreateRoomSheet(preselect: r.botId) { tid in app.requestedThreadId = tid }
         }
         .addMacSheet(held($addingMac, onPage: false))
-        .sheet(isPresented: $creatingProject) {
-            // The new project opens as a new chat in it, and shows in the list.
-            NewProjectSheet { ws in newChat(in: ws.id) }
-        }
-        .sheet(item: $foldersOf) { ws in
+        .apartSheet(isPresented: held($creatingProject, onPage: false)) { newProjectSheet }
+        .apartSheet(item: $foldersOf, size: .half) { ws in
             // A project on another host: its folders are typed, as the
             // phone can only walk this computer's.
             MoreFoldersSheet(title: ws.displayName, initial: ws.folders, browsable: ws.remoteHostId == nil) { paths in
@@ -1847,7 +1971,27 @@ struct ThreadsView: View {
             }
         }
         .renameThreadSheet($rename)
+        .alert(String(localized: "Rename Category"), isPresented: Binding(get: { renamingSmartCategory != nil }, set: { if !$0 { renamingSmartCategory = nil } })) {
+            TextField(String(localized: "Category name"), text: $smartCategoryDraftName)
+            Button("Cancel", role: .cancel) { renamingSmartCategory = nil }
+            Button("Rename") {
+                if let cat = renamingSmartCategory {
+                    let name = smartCategoryDraftName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !name.isEmpty {
+                        Task { await app.renameSmartCategory(id: cat.id, name: name) }
+                    }
+                }
+                renamingSmartCategory = nil
+            }
+        }
+        .task(id: "\(layout.rawValue)|\(app.connectionGeneration)|\(app.threadsLoaded)") {
+            guard layout == .smart, app.threadsLoaded, app.status.isOnline else { return }
+            await app.loadSmartCategories(autoClassify: true)
+        }
     }
+
+    /// The new project opens as a new chat in it, and shows in the list.
+    private var newProjectSheet: some View { NewProjectSheet { ws in newChat(in: ws.id) } }
 
     private var personalOnTop: Bool { personalEntryShown && !searching }
 
@@ -1905,7 +2049,11 @@ struct ThreadsView: View {
     private var titlesHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
             LayoutTitles(selection: layoutChoice) {
-                if layout != .recents, !app.threads.isEmpty { arrangeMenu }
+                if layout == .smart, !app.threads.isEmpty {
+                    smartReclassifyButton
+                } else if layout != .recents, !app.threads.isEmpty {
+                    arrangeMenu
+                }
             }
             .padding(.horizontal, ChatHome.margin)
             .padding(.vertical, 4)
@@ -1936,7 +2084,34 @@ struct ThreadsView: View {
             places.leave(layout.rawValue, list)
             withoutAnimation { layout = new }
             places.enter(new.rawValue, list)
+            if new == .smart {
+                app.resetSmartAutoTrigger()
+            }
         })
+    }
+
+    @ViewBuilder
+    private var smartReclassifyButton: some View {
+        Button {
+            Haptics.selection()
+            Task { await app.classifySmartCategories(mode: "recluster") }
+        } label: {
+            Group {
+                if app.smartCategories.running {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Theme.Text.secondary)
+                }
+            }
+            .frame(width: 44, height: 32, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(app.smartCategories.running || !app.status.isOnline)
+        .accessibilityLabel(Text("Reclassify"))
+        .accessibilityIdentifier("threadsSmartReclassify")
     }
 
     /// Which projects show, and the order: at the end of the titles' line.
@@ -2026,6 +2201,24 @@ struct ThreadsView: View {
                 // sections do. A search lists every match.
                 appendChats(ThreadGrouping.nested(sec.threads), key: key, limit: ThreadGrouping.gtdLimit, waiting: waiting, openId: openId, to: &out)
             }
+        } else if layout == .smart {
+            let sc = app.smartCategories
+            if sc.running {
+                out.append(.smartBanner(.classifying))
+            } else if sc.errorCode == "no_tool_model" {
+                out.append(.smartBanner(.noToolModel))
+            } else if !sc.error.isEmpty {
+                out.append(.smartBanner(.failed(sc.error)))
+            }
+            let allFolded = !sections.smart.isEmpty && sections.smart.allSatisfy { collapsed.contains("smart:" + $0.id) }
+            for sec in sections.smart {
+                let key = "smart:" + sec.id
+                let folded = collapsed.contains(key) && !searching
+                out.append(.label(.group(GroupLine(key: key, title: sec.title, kind: .smart(categoryId: sec.category?.id, symbol: sec.symbol), count: sec.threads.count, collapsed: folded,
+                                                   news: folded ? news(sec.threads, waiting) : nil, allFolded: allFolded)), first: out.isEmpty))
+                guard !folded else { continue }
+                appendChats(ThreadGrouping.nested(sec.threads), key: key, limit: ThreadGrouping.gtdLimit, waiting: waiting, openId: openId, to: &out)
+            }
         } else if sections.grouped.contains(where: \.isProject) || (layout == .projects && !sections.scope.isEmpty) {
             let filters = ProjectChatFilter.decode(projectFiltersRaw)
             let allFolded = sections.grouped.allSatisfy { collapsed.contains($0.id) }
@@ -2087,7 +2280,7 @@ struct ThreadsView: View {
     private func line(_ r: ThreadGrouping.GroupedRow, place: String, tail: ChatLine.Tail) -> ThreadListLine {
         switch r {
         case let .header(g, count, isCollapsed): .group(g, count: count, collapsed: isCollapsed, place: place)
-        case let .thread(n, indent): .chat(ChatLine(thread: n.thread, place: place, tail: tail, unread: isUnread(n.thread), depth: n.depth + indent, kids: n.kids))
+        case let .thread(n, indent): .chat(ChatLine(thread: n.thread, place: place, tail: tail, unread: isUnread(n.thread), depth: n.depth + indent, kids: n.kids, isLead: n.isLead))
         }
     }
 
@@ -2106,17 +2299,11 @@ struct ThreadsView: View {
 
     private var facesShown: Bool { personalOnTop || botsShown }
 
-    /// Alma, then her bots and their rooms, whoever spoke last first.
+    /// Alma, then her bots and their rooms (BotsSidebar.faces).
     private var faces: some View {
         let bots = botsShown ? BotsSidebar.shownBots(app.bots.bots, hidingAlma: personalOnTop) : []
         let rooms = botsShown ? app.bots.rooms : []
-        let spoke = listSections.spoke
-        var items = bots.map { FaceItem.bot($0) } + rooms.map { FaceItem.room($0) }
-        if !spoke.isEmpty {
-            // `sorted` keeps no order between equals; the computer's own is the tie.
-            let rank = items.enumerated().map { ($0.offset, $0.element, $0.element.first ? Date.distantFuture : $0.element.threadId.flatMap { spoke[$0] } ?? .distantPast) }
-            items = rank.sorted { $0.2 != $1.2 ? $0.2 > $1.2 : $0.0 < $1.0 }.map(\.1)
-        }
+        let items = BotsSidebar.faces(bots: bots, rooms: rooms, arranged: app.bots.arranged == true, spoke: listSections.spoke)
         return FaceStrip {
             if personalOnTop { almaFace }
             ForEach(items) { item in
@@ -2185,6 +2372,9 @@ struct ThreadsView: View {
                     Label(String(format: String(localized: "New Room with @%@"), bot.slug), systemImage: "number")
                 }
             }
+            if app.canOrderBots {
+                Button { orderingBots = true } label: { Label("Arrange Bots", systemImage: "arrow.up.arrow.down") }
+            }
             Button { managingBots = true } label: { Label("Manage Bots", systemImage: "person.2") }
         }
         // Alma's past conversations, for her menu.
@@ -2220,8 +2410,8 @@ struct ThreadsView: View {
         let picked = openId != nil && openId == open
         let look = LineLook(picked: picked, picking: chat.flatMap { c in picking.map { $0.contains(c.thread.id) } },
                             later: chat.map { later[$0.thread.id] != nil } ?? false,
-                            kidsFolded: chat.map { $0.kids > 0 && leadFolded($0.thread.id) } ?? false,
-                            layout: layout, split: split, today: today)
+                            kidsFolded: chat.map { $0.kids > 0 && leadFolded($0.thread.id, isLead: $0.isLead) } ?? false,
+                            layout: layout, split: split, today: today, pickMenu: chat.flatMap { pickMenu($0.thread.id) })
         // Every closure below keeps what it names, and naming this page keeps
         // a copy of all of it: once a row, not once a button (postmortem/523).
         let page = Kept(self)
@@ -2293,6 +2483,65 @@ struct ThreadsView: View {
         case let .foot(f, first): footRow(f, first: first, page)
         case let .skeleton(i): ChatLineSkeleton(index: i)
         case let .empty(e): emptyRow(e)
+        case let .smartBanner(kind): smartBannerRow(kind, page)
+        }
+    }
+
+    @ViewBuilder
+    private func smartBannerRow(_ kind: SmartBannerKind, _ page: Kept<ThreadsView>) -> some View {
+        switch kind {
+        case .classifying:
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("Classifying…")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.Text.secondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Theme.Surface.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+        case .noToolModel:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Configure a Tool Model in Settings to enable smart classification.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.Text.secondary)
+                Button {
+                    page.it.showSettings = true
+                } label: {
+                    Label("Open Settings", systemImage: "gearshape")
+                        .font(.footnote.weight(.medium))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Theme.Surface.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+        case let .failed(msg):
+            HStack(spacing: 10) {
+                Text(msg.isEmpty ? String(localized: "Smart classification failed.") : msg)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.Text.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button("Retry") {
+                    Task { await page.it.app.classifySmartCategories(mode: "recluster") }
+                }
+                .font(.footnote.weight(.medium))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(12)
+            .background(Theme.Surface.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.top, 8)
+            .padding(.bottom, 4)
         }
     }
 
@@ -2305,12 +2554,21 @@ struct ThreadsView: View {
                             unread: c.unread, working: app.isThreadWorking(t), waiting: app.waitingKind(for: t.id))
                 if c.kids > 0 && look.picking == nil {
                     LeadFoldToggle(kids: c.kids, folded: look.kidsFolded) {
-                        withAnimation(Motion.snappy) { page.it.leadFlips[t.id] = !page.it.leadFolded(t.id) }
+                        withAnimation(Motion.snappy) { page.it.leadFlips[t.id] = !page.it.leadFolded(t.id, isLead: c.isLead) }
                     }
                 }
             }
         }
-        .contextMenu { chatMenu(t, c, look, page) }
+        .contextMenu {
+            if let m = look.pickMenu { pickedItems(m, page) } else { chatMenu(t, c, look, page) }
+        }
+    }
+
+    @ViewBuilder
+    private func pickedItems(_ m: ThreadPickMenu, _ page: Kept<ThreadsView>) -> some View {
+        Button { page.it.favoritePicked() } label: { Label(m.allFavorited ? "Unfavorite" : "Favorite", systemImage: m.allFavorited ? "star.slash" : "star") }
+        Button { page.it.archivePicked() } label: { Label("Archive", systemImage: "archivebox") }.disabled(!m.canArchive)
+        Button(role: .destructive) { page.it.deletePicked() } label: { Label("Delete", systemImage: "trash") }
     }
 
     @ViewBuilder
@@ -2353,12 +2611,43 @@ struct ThreadsView: View {
                 Label(g.allFolded ? "Expand All" : "Collapse All", systemImage: g.allFolded ? "chevron.down" : "chevron.up")
             }
             ChatSortPicker(layout: .gtd)
+        case let .smart(categoryId, _):
+            Button { page.it.foldAll(!g.allFolded) } label: {
+                Label(g.allFolded ? "Expand All" : "Collapse All", systemImage: g.allFolded ? "chevron.down" : "chevron.up")
+            }
+            Button {
+                Task { await page.it.app.classifySmartCategories(mode: "recluster") }
+            } label: {
+                Label("Reclassify", systemImage: "arrow.clockwise")
+            }
+            .disabled(!app.status.isOnline || app.smartCategories.running)
+            if let cid = categoryId, let cat = app.smartCategories.categories.first(where: { $0.id == cid }) {
+                Divider()
+                Button {
+                    page.it.smartCategoryDraftName = cat.name
+                    page.it.renamingSmartCategory = cat
+                } label: {
+                    Label("Rename Category…", systemImage: "pencil")
+                }
+                .disabled(!app.status.isOnline)
+                Button(role: .destructive) {
+                    Task { await page.it.app.removeSmartCategory(id: cid) }
+                } label: {
+                    Label("Delete Category", systemImage: "trash")
+                }
+                .disabled(!app.status.isOnline)
+            }
         }
     }
 
     private func foldAll(_ on: Bool) {
         let s = listSections
-        setAllCollapsed(layout == .gtd ? s.gtd.map { "gtd:" + $0.id } : s.grouped.map(\.id), on)
+        let keys: [String] = switch layout {
+        case .gtd: s.gtd.map { "gtd:" + $0.id }
+        case .smart: s.smart.map { "smart:" + $0.id }
+        default: s.grouped.map(\.id)
+        }
+        setAllCollapsed(keys, on)
     }
 
     @ViewBuilder
@@ -2409,6 +2698,8 @@ struct ThreadsView: View {
         toast = note
     }
 
+    private func showAfter(_ note: UndoNote) { if toast?.commit == nil { show(note) } else { nextToast = note } }
+
     /// In select mode a row is a check, not a way in.
     @ViewBuilder
     private func pickOrLink<L: View>(_ id: String, _ on: Bool?, _ page: Kept<ThreadsView>, @ViewBuilder label: () -> L) -> some View {
@@ -2449,13 +2740,18 @@ struct ThreadsView: View {
         return app.threads.filter { picked.contains($0.id) }
     }
 
+    private func pickMenu(_ id: String) -> ThreadPickMenu? {
+        guard let picked = picking, picked.contains(id) else { return nil }
+        return pickMemo(picked) { ThreadPickMenu(allFavorited: pickedAllFavorited, canArchive: canArchivePicked) }
+    }
+
     private var pickedAllFavorited: Bool {
         let ts = pickedThreads
         return !ts.isEmpty && ts.allSatisfy { app.isFavorited($0) }
     }
 
     /// Favorites every picked chat, or unfavorites them when all already are.
-    private func favoritePicked() {
+    fileprivate func favoritePicked() {
         let ts = pickedThreads
         guard !ts.isEmpty else { return }
         let target = !pickedAllFavorited
@@ -2466,8 +2762,23 @@ struct ThreadsView: View {
         }
     }
 
+    private var canArchivePicked: Bool { app.status.isOnline && pickedThreads.contains { app.canArchive($0) } }
+
+    fileprivate func archivePicked() {
+        guard let ids = picking, canArchivePicked else { return }
+        Haptics.selection()
+        withAnimation(Motion.snappy) { picking = nil }
+        Task {
+            let done = await app.archiveThreads(ids)
+            guard !done.undo.isEmpty else { return }
+            showAfter(UndoNote(text: done.count == 1 ? String(localized: "Chat archived") : String(localized: "\(done.count) chats archived")) {
+                Task { for id in done.undo { await app.unarchiveThread(id) } }
+            })
+        }
+    }
+
     /// The picked chats off the list at once, as one Undo.
-    private func deletePicked() {
+    fileprivate func deletePicked() {
         guard let ids = picking, !ids.isEmpty else { return }
         Haptics.impact(.medium)
         withAnimation(Motion.snappy) {
@@ -2587,7 +2898,7 @@ struct ThreadsView: View {
                     .ignoresSafeArea()
                     .onTapGesture { closePalette() }
                     .transition(.opacity)
-                ChatPalette(chats: app.recentChats, project: { app.workspace(for: $0)?.displayName },
+                ChatPalette(chats: app.recentChats, projects: app.threadProjects,
                             onOpen: { id in closePalette(); app.requestedThreadId = id },
                             onNewChat: { closePalette(); newChat(in: nil) },
                             onClose: closePalette)
@@ -2686,7 +2997,7 @@ extension ThreadsView {
                             Label(st.title, systemImage: st.symbol)
                         }
                     }
-                    .disabled(st.id == "archived" && (t.isGenerating || app.hasActiveSubagent(t.id)))
+                    .disabled(st.id == "archived" && app.archiveBlocked(t))
                 }
             } label: {
                 Label("Set Status", systemImage: "checklist")
@@ -2695,12 +3006,41 @@ extension ThreadsView {
         } else if t.isArchived {
             Button { Task { await page.it.app.unarchiveThread(t.id) } } label: { Label("Unarchive", systemImage: "tray") }
                 .disabled(!app.status.isOnline)
-        } else if !t.isGenerating && !app.hasActiveSubagent(t.id) {
+        } else if app.canArchive(t) {
             Button { Task { await page.it.app.archiveThread(t.id) } } label: { Label("Archive", systemImage: "archivebox") }
                 .disabled(!app.status.isOnline)
         }
         Button { Task { await page.it.app.toggleFavorite(t) } } label: {
             Label(app.isFavorited(t) ? "Unfavorite" : "Favorite", systemImage: app.isFavorited(t) ? "star.slash" : "star")
+        }
+        if look.layout == .smart || !app.smartCategories.categories.isEmpty {
+            let curCat = app.smartCategories.assignments[t.id]?.categoryId
+            Menu {
+                ForEach(app.smartCategories.orderedCategories) { cat in
+                    Button {
+                        Haptics.selection()
+                        Task { await page.it.app.assignSmartCategory(threadId: t.id, categoryId: cat.id) }
+                    } label: {
+                        if curCat == cat.id {
+                            Label(cat.name, systemImage: "checkmark")
+                        } else {
+                            Label(cat.name, systemImage: cat.symbol)
+                        }
+                    }
+                }
+                if curCat != nil {
+                    Divider()
+                    Button {
+                        Haptics.selection()
+                        Task { await page.it.app.assignSmartCategory(threadId: t.id, categoryId: "") }
+                    } label: {
+                        Label("Move to Uncategorized", systemImage: "square.stack.3d.up")
+                    }
+                }
+            } label: {
+                Label("Smart Category", systemImage: "sparkles")
+            }
+            .disabled(!app.status.isOnline)
         }
         if look.picking == nil {
             Button {
@@ -3742,25 +4082,6 @@ struct EdgeSwipeBack: UIViewRepresentable {
 }
 
 /// A face in the strip: a bot, or a room of them.
-private enum FaceItem: Identifiable {
-    case bot(BotProfile), room(BotRoom)
-
-    var id: String {
-        switch self {
-        case let .bot(b): "bot:" + b.id
-        case let .room(r): "room:" + r.threadId
-        }
-    }
-    /// The computer's main bot leads whatever was said last.
-    var first: Bool { if case let .bot(b) = self { b.isDefault } else { false } }
-    var threadId: String? {
-        switch self {
-        case let .bot(b): b.dmThreadId
-        case let .room(r): r.threadId
-        }
-    }
-}
-
 /// Counts up; held by a view without being its state.
 final class Counter {
     private(set) var value = 0
