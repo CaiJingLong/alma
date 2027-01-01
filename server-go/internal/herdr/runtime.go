@@ -581,6 +581,7 @@ func NewRuntime(o RuntimeOptions) *Runtime {
 		},
 	})
 	r.Resume.ClearHealth = r.Sources.Readers.ClearHealth
+	r.Calls.ForgetScreen = r.Sources.Readers.ClearHealth
 	r.Resume.Load()
 	r.SchedSends.Load()
 	namers := SessionNamersOptions{Call: oldCall, Now: r.o.Now, After: r.o.After}
