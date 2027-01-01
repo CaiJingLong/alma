@@ -2394,7 +2394,7 @@ struct ThreadsView: View {
             let nested = ThreadGrouping.gatherThreadGroups(foldLeads(sections.nestedShown, openId: openId, keep: waiting))
             for day in ChatDays.days(groupedRows(nested, shown: nil, openId: openId), groupDates: ChatDays.groupDates(nested)) {
                 out.append(.label(.day(day.start, today: today), first: out.isEmpty))
-                for r in day.rows { out.append(line(r, place: "r", tail: searching ? .project : .none)) }
+                out += chatLines(day.rows, place: "r", tail: searching ? .project : .none)
             }
         }
         if !searching {
@@ -2420,16 +2420,19 @@ struct ThreadsView: View {
     private func appendChats(_ nested: [ThreadGrouping.NestedThread], key: String, limit: Int, waiting: Set<String>, openId: String?, to out: inout [ThreadListLine]) {
         let nested = ThreadGrouping.gatherThreadGroups(foldLeads(nested, openId: openId, keep: waiting))
         let folded = ThreadGrouping.folded(nested.map(\.thread), revealed: searching || revealed.contains(key), openId: openId, keep: waiting, limit: limit)
-        for r in groupedRows(nested, shown: folded.shown, openId: openId) { out.append(line(r, place: key, tail: searching ? .project : .time)) }
+        out += chatLines(groupedRows(nested, shown: folded.shown, openId: openId), place: key, tail: searching ? .project : .time)
         if let hidden = folded.hidden, !searching {
             out.append(.more(key, hidden: hidden, revealed: revealed.contains(key)))
         }
     }
 
-    private func line(_ r: ThreadGrouping.GroupedRow, place: String, tail: ChatLine.Tail) -> ThreadListLine {
-        switch r {
-        case let .header(g, count, isCollapsed): .group(g, count: count, collapsed: isCollapsed, place: place)
-        case let .thread(n, indent): .chat(ChatLine(thread: n.thread, place: place, tail: tail, unread: isUnread(n.thread), depth: n.depth + indent, kids: n.kids, isLead: n.isLead))
+    /// Rows as they stand in the list, one right after another.
+    private func chatLines(_ rows: [ThreadGrouping.GroupedRow], place: String, tail: ChatLine.Tail) -> [ThreadListLine] {
+        zip(rows, ChatNest.of(rows)).map { r, nest -> ThreadListLine in
+            switch r {
+            case let .header(g, count, isCollapsed): .group(g, count: count, collapsed: isCollapsed, place: place)
+            case let .thread(n, indent): .chat(ChatLine(thread: n.thread, place: place, tail: tail, unread: isUnread(n.thread), nest: nest, grouped: indent > 0, kids: n.kids, isLead: n.isLead))
+            }
         }
     }
 
@@ -2575,7 +2578,7 @@ struct ThreadsView: View {
         let page = Kept(self)
         return ThreadListCell(line: line, look: look) { page.it.lineContent(line, look, page) }
             .equatable()
-            .listRowInsets(EdgeInsets(top: 0, leading: listMargin + CGFloat(min(chat?.depth ?? 0, 3)) * 16, bottom: 0, trailing: listMargin))
+            .listRowInsets(EdgeInsets(top: 0, leading: listMargin, bottom: 0, trailing: listMargin))
             .listRowSeparator(.hidden)
             // Only a chat has something to swipe to.
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -2631,7 +2634,7 @@ struct ThreadsView: View {
     @ViewBuilder
     private func lineContent(_ line: ThreadListLine, _ look: LineLook, _ page: Kept<ThreadsView>) -> some View {
         switch line {
-        case let .chat(c): chatRow(c, look, page)
+        case let .chat(c): chatRow(c, look, page).chatNest(c.nest, grouped: c.grouped, picking: look.picking != nil)
         case let .group(g, count, isCollapsed, _): threadGroupRow(g, count: count, collapsed: isCollapsed, page)
         case let .label(l, first): labelRow(l, first: first, page)
         case let .more(key, hidden, open):
@@ -3350,7 +3353,7 @@ extension ThreadsView {
         let items: [ThreadGrouping.NestedThread]
         if let shown {
             let ids = Set(shown.map(\.id))
-            items = nested.filter { ids.contains($0.id) }
+            items = ThreadGrouping.releveled(nested.filter { ids.contains($0.id) }, in: nested)
         } else {
             items = nested
         }
