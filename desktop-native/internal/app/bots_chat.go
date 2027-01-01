@@ -230,9 +230,11 @@ func (a *App) botCapsuleAuthor(room *api.BotRoom, botID string) (api.BotAuthorMe
 
 // sbBotsUnderCard reports whether Bots and Rooms go under Alma's card in
 // the list (sbBotsGroups at each card), so her conversation stays on top
-// (Discord: 一个喷嚏是思念): whenever the list draws her card.
+// (Discord: 一个喷嚏是思念): whenever the list draws her card. All computers
+// draws none (rc_allhosts.go): there her row is listed (GitHub: #1717,
+// GwenMaxineStacy).
 func (a *App) sbBotsUnderCard() bool {
-	if !a.persCardShown() {
+	if !a.persCardShown() || a.rcAllShown() {
 		return false
 	}
 	switch a.sidebarMode {
