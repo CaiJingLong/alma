@@ -922,3 +922,18 @@ func TestInboxSocket(t *testing.T) {
 		t.Fatal(jsonx.MarshalString(d))
 	}
 }
+
+// A row has room for a line and draws no Markdown: a reply is told in plain
+// words.
+func TestInboxReplyInPlainWords(t *testing.T) {
+	g := newInboxRig(t)
+	g.thread("t1", "Trip", "{}")
+	g.says("t1", "m1", "assistant", "**In short**:\n- **Booked** the `a_b` train\n- see [the plan](file:///x)\n\nMore.", 0)
+	if err := g.b.replied(context.Background(), g.db, "t1", "m1", "", time.Now().UnixMilli()-5); err != nil {
+		t.Fatal(err)
+	}
+	g.want("review alma:t1 reply")
+	if got := g.first().Val("preview"); got != "In short: Booked the a_b train · see the plan" {
+		t.Fatalf("%q", got)
+	}
+}

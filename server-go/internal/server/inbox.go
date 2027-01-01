@@ -30,6 +30,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/jsonx"
 	"github.com/yetone/alma/server-go/internal/lead"
 	"github.com/yetone/alma/server-go/internal/legion"
+	"github.com/yetone/alma/server-go/internal/mdline"
 	"github.com/yetone/alma/server-go/internal/nooutput"
 	"github.com/yetone/alma/server-go/internal/recovery"
 	"github.com/yetone/alma/server-go/internal/smallws"
@@ -458,13 +459,13 @@ func (b *inboxHub) replied(ctx context.Context, db *sql.DB, threadID, messageID,
 	if silent, err := silentReply(ctx, db, messageID); err != nil || silent {
 		return err
 	}
-	preview := collapseJS(overview)
+	preview := mdline.All(overview)
 	if preview == "" {
 		text, err := replyText(ctx, db, messageID)
 		if err != nil {
 			return err
 		}
-		preview = collapseJS(firstParagraph(text))
+		preview = mdline.Opening(text)
 	}
 	if preview = previewClamp(preview); preview == "" || nooutput.IsWholeSentinel(preview) {
 		return nil
@@ -1128,7 +1129,7 @@ func (b *inboxHub) collect(ctx context.Context) (items, past []inbox.Item, wake 
 		it.Card = c
 		carded[w.ID] = true
 		if it.Group == "" {
-			it.Group, it.Kind, it.At, it.Preview = inbox.Review, "card", c.At, previewClamp(collapseJS(firstParagraph(w.Reply)))
+			it.Group, it.Kind, it.At, it.Preview = inbox.Review, "card", c.At, previewClamp(mdline.Opening(w.Reply))
 			// One that lies there for long is no news on the first look either.
 			seen[key] = m.Seen == c.Sign() || now-c.At > inboxGone.Milliseconds()
 			if it.Later > 0 && c.At > marks[key].Put && it.Source == "board" {
@@ -1372,7 +1373,7 @@ func (b *inboxHub) rounds(ctx context.Context, marks map[string]inbox.Mark, pane
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			e.Preview = previewClamp(collapseJS(firstParagraph(b.lastSaid(ctx, pane))))
+			e.Preview = previewClamp(mdline.Opening(b.lastSaid(ctx, pane)))
 		}(&set[i])
 	}
 	wg.Wait()
