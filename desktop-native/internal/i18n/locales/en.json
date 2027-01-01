@@ -4822,15 +4822,20 @@
             "unreadable": "Cannot read path: {{path}}",
             "failed": "Failed to open in Alma: {{error}}"
         },
-        "deleteConfirm": "Delete this project? Its conversations are not deleted: they are hidden with the project and come back if you add this folder as a project again. The project folder is not touched.",
+        "deleteConfirm": "Delete this project? Its conversations are not deleted: they are hidden with the project until you restore it under Archived projects. The project folder is not touched.",
         "deleteFailed": "Failed to delete project",
         "deleteKeepThreads": {
             "menu": "Delete project…",
             "title": "Delete project “{{name}}”?",
             "description": "This only removes the project from Alma. The project folder is not deleted.",
-            "descriptionWithThreads": "This only removes the project from Alma. Its {{count}} conversations are kept but hidden with it, and come back if you add this folder as a project again. The project folder is not deleted.",
+            "descriptionWithThreads": "This only removes the project from Alma. Its {{count}} conversations are kept but hidden with it; to bring them back, restore the project in Settings → Projects. The project folder is not deleted.",
             "confirm": "Delete project"
         },
+        "deleted": "Project deleted",
+        "archivedProjects": "Archived projects",
+        "archivedChats": "{{count}} conversations",
+        "restore": "Restore",
+        "alreadyAdded": "“{{name}}” is already a project",
         "deleteDefaultForbidden": "The default project cannot be deleted.",
         "noWorkspaces": "No projects yet",
         "searchProjects": "Search projects…",

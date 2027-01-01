@@ -4788,15 +4788,20 @@
       "unreadable": "Yol okunamıyor: {{path}}",
       "failed": "Alma'da açılamadı: {{error}}"
     },
-    "deleteConfirm": "Bu projeyi silmek istediğinizden emin misiniz? Konuşmaları silinmez: projeyle birlikte gizlenir ve bu klasörü tekrar proje olarak eklediğinizde geri döner. Proje klasörü dokunulmaz kalır.",
+    "deleteConfirm": "Bu projeyi silmek istediğinizden emin misiniz? Konuşmaları silinmez: Arşivlenen projeler altından geri yükleyene kadar projeyle birlikte gizlenir. Proje klasörüne dokunulmaz.",
     "deleteFailed": "Proje silinemedi",
     "deleteKeepThreads": {
       "menu": "Projeyi Sil…",
       "title": "\"{{name}}\" projesi silinsin mi?",
       "description": "Bu sadece projeyi Alma'dan kaldırır. Proje klasörü silinmez.",
-      "descriptionWithThreads": "Bu sadece projeyi Alma'dan kaldırır. {{count}} konuşma gizlenir ancak saklanır ve bu klasörü tekrar proje olarak eklediğinizde geri döner. Proje klasörü silinmez.",
+      "descriptionWithThreads": "Bu sadece projeyi Alma'dan kaldırır. {{count}} konuşma saklanır ama projeyle birlikte gizlenir; geri getirmek için projeyi Ayarlar → Projeler'den geri yükleyin. Proje klasörü silinmez.",
       "confirm": "Projeyi Sil"
     },
+    "deleted": "Proje silindi",
+    "archivedProjects": "Arşivlenen projeler",
+    "archivedChats": "{{count}} konuşma",
+    "restore": "Geri yükle",
+    "alreadyAdded": "“{{name}}” zaten bir proje",
     "deleteDefaultForbidden": "Varsayılan proje silinemez.",
     "noWorkspaces": "Henüz proje yok",
     "searchProjects": "Projeleri ara…",

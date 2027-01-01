@@ -4820,15 +4820,20 @@
             "unreadable": "경로를 읽을 수 없어요: {{path}}",
             "failed": "Alma에서 열지 못했어요: {{error}}"
         },
-        "deleteConfirm": "이 프로젝트를 삭제할까요? 채팅은 삭제되지 않고 프로젝트와 함께 숨겨지며, 이 폴더를 다시 프로젝트로 추가하면 돌아와요. 프로젝트 폴더는 건드리지 않아요.",
+        "deleteConfirm": "이 프로젝트를 삭제할까요? 채팅은 삭제되지 않고 프로젝트와 함께 숨겨지며, 보관된 프로젝트에서 복원할 수 있어요. 프로젝트 폴더는 건드리지 않아요.",
         "deleteFailed": "프로젝트를 삭제하지 못했어요",
         "deleteKeepThreads": {
             "menu": "프로젝트 삭제…",
             "title": "\"{{name}}\" 프로젝트를 삭제할까요?",
             "description": "Alma에서 프로젝트만 제거해요. 프로젝트 폴더는 삭제되지 않아요.",
-            "descriptionWithThreads": "Alma에서 프로젝트만 제거해요. 채팅 {{count}}개는 삭제되지 않고 프로젝트와 함께 숨겨지며, 이 폴더를 다시 프로젝트로 추가하면 돌아와요. 프로젝트 폴더는 삭제되지 않아요.",
+            "descriptionWithThreads": "Alma에서 프로젝트만 제거해요. 채팅 {{count}}개는 삭제되지 않고 프로젝트와 함께 숨겨져요. 설정 → 프로젝트에서 프로젝트를 복원하면 돌아와요. 프로젝트 폴더는 삭제되지 않아요.",
             "confirm": "프로젝트 삭제"
         },
+        "deleted": "프로젝트를 삭제했어요",
+        "archivedProjects": "보관된 프로젝트",
+        "archivedChats": "채팅 {{count}}개",
+        "restore": "복원",
+        "alreadyAdded": "“{{name}}”은(는) 이미 프로젝트예요",
         "deleteDefaultForbidden": "기본 프로젝트는 삭제할 수 없어요.",
         "noWorkspaces": "아직 프로젝트가 없어요",
         "searchProjects": "프로젝트 검색…",

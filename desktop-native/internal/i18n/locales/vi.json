@@ -4787,15 +4787,20 @@
             "unreadable": "Không thể đọc đường dẫn: {{path}}",
             "failed": "Không thể mở trong Alma: {{error}}"
         },
-        "deleteConfirm": "Xoá dự án này? Các cuộc trò chuyện của dự án không bị xoá: chúng bị ẩn cùng dự án và trở lại nếu bạn thêm lại thư mục này làm dự án. Thư mục dự án không bị đụng tới.",
+        "deleteConfirm": "Xoá dự án này? Các cuộc trò chuyện của dự án không bị xoá: chúng bị ẩn cùng dự án cho đến khi bạn khôi phục nó trong Dự án đã lưu trữ. Thư mục dự án không bị đụng tới.",
         "deleteFailed": "Không thể xoá dự án",
         "deleteKeepThreads": {
             "menu": "Xoá dự án…",
             "title": "Xoá dự án “{{name}}”?",
             "description": "Thao tác này chỉ gỡ dự án khỏi Alma. Thư mục dự án không bị xoá.",
-            "descriptionWithThreads": "Thao tác này chỉ gỡ dự án khỏi Alma. {{count}} cuộc trò chuyện của dự án được giữ lại nhưng bị ẩn cùng dự án và trở lại nếu bạn thêm lại thư mục này làm dự án. Thư mục dự án không bị xoá.",
+            "descriptionWithThreads": "Thao tác này chỉ gỡ dự án khỏi Alma. {{count}} cuộc trò chuyện của dự án được giữ lại nhưng bị ẩn cùng dự án; để lấy lại, hãy khôi phục dự án trong Cài đặt → Dự án. Thư mục dự án không bị xoá.",
             "confirm": "Xoá dự án"
         },
+        "deleted": "Đã xoá dự án",
+        "archivedProjects": "Dự án đã lưu trữ",
+        "archivedChats": "{{count}} cuộc trò chuyện",
+        "restore": "Khôi phục",
+        "alreadyAdded": "“{{name}}” đã là một dự án",
         "deleteDefaultForbidden": "Không thể xoá dự án mặc định.",
         "noWorkspaces": "Chưa có dự án nào",
         "searchProjects": "Tìm dự án…",

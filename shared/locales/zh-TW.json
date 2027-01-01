@@ -4808,15 +4808,20 @@
             "unreadable": "無法讀取路徑：{{path}}",
             "failed": "無法在 Alma 中開啟：{{error}}"
         },
-        "deleteConfirm": "確定要刪除此專案嗎？專案裡的對話不會被刪除，會隨專案一起隱藏；以後再把這個資料夾新增為專案，對話會一起恢復。專案資料夾也不會動。",
+        "deleteConfirm": "確定要刪除此專案嗎？專案裡的對話不會被刪除，會隨專案一起隱藏，在「已封存專案」裡恢復專案就能找回。專案資料夾也不會動。",
         "deleteFailed": "刪除專案失敗",
         "deleteKeepThreads": {
             "menu": "刪除專案…",
             "title": "刪除專案「{{name}}」？",
             "description": "只會從 Alma 中移除這個專案，專案資料夾不會被刪除。",
-            "descriptionWithThreads": "只會從 Alma 中移除這個專案：其中 {{count}} 個對話會保留，但隨專案一起隱藏；以後再把這個資料夾新增為專案，對話會一起恢復。專案資料夾也不會被刪除。",
+            "descriptionWithThreads": "只會從 Alma 中移除這個專案：其中 {{count}} 個對話會保留，但隨專案一起隱藏；想找回來，在「設定 → 專案」裡恢復這個專案就行。專案資料夾也不會被刪除。",
             "confirm": "刪除專案"
         },
+        "deleted": "專案已刪除",
+        "archivedProjects": "已封存專案",
+        "archivedChats": "{{count}} 個對話",
+        "restore": "恢復",
+        "alreadyAdded": "「{{name}}」已經是專案了",
         "deleteDefaultForbidden": "預設專案無法刪除。",
         "noWorkspaces": "暫無專案",
         "searchProjects": "搜尋專案…",
