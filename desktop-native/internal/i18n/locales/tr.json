@@ -8161,6 +8161,11 @@
     }
   },
   "bots": {
+    "topics": {
+      "new": "Yeni konu",
+      "hide": "Konularını gizle",
+      "show": "Konularını göster"
+    },
     "responding": "{{name}} yanıt veriyor…",
     "thinking": "{{name}} düşünüyor",
     "thinkingTwo": "{{a}} ve {{b}} düşünüyor",

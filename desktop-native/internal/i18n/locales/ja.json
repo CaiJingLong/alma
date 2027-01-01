@@ -8169,6 +8169,11 @@
         "download": "ダウンロード"
     },
     "bots": {
+        "topics": {
+            "new": "新しいトピック",
+            "hide": "トピックを隠す",
+            "show": "トピックを表示"
+        },
         "responding": "{{name}} が応答中…",
         "errOpenDM": "ボット DM を開けませんでした：{{error}}",
         "newChat": {

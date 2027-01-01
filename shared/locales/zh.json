@@ -8192,6 +8192,11 @@
         "download": "去下载"
     },
     "bots": {
+        "topics": {
+            "new": "新话题",
+            "hide": "收起它的话题",
+            "show": "展开它的话题"
+        },
         "responding": "{{name}} 正在回复…",
         "thinking": "{{name}} 正在思考",
         "thinkingTwo": "{{a}} 和 {{b}} 正在思考",

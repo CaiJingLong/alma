@@ -8115,6 +8115,11 @@
         }
     },
     "bots": {
+        "topics": {
+            "new": "Chủ đề mới",
+            "hide": "Ẩn các chủ đề",
+            "show": "Hiện các chủ đề"
+        },
         "responding": "{{name}} đang trả lời…",
         "thinking": "{{name}} đang suy nghĩ",
         "thinkingTwo": "{{a}} và {{b}} đang suy nghĩ",

@@ -8216,6 +8216,11 @@
         "download": "Download"
     },
     "bots": {
+        "topics": {
+            "new": "New topic",
+            "hide": "Hide its topics",
+            "show": "Show its topics"
+        },
         "responding": "{{name}} is responding…",
         "thinking": "{{name}} is thinking",
         "thinkingTwo": "{{a}} and {{b}} are thinking",
