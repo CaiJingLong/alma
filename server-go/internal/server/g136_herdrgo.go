@@ -290,7 +290,7 @@ func (s *Server) herdrSocketGo(w http.ResponseWriter, r *http.Request) bool {
 		}
 	default:
 		msgs = make(chan string)
-		serve = func(ctx context.Context) { s.herdrSvc.ServeScreen(ctx, q.Get("pane"), q.Get("patch") == "1", sock, msgs) }
+		serve = func(ctx context.Context) { s.herdrSvc.ServeScreen(ctx, q.Get("pane"), herdr.ScreenWants{Patches: q.Get("patch") == "1", Copies: q.Get("copy") == "1"}, sock, msgs) }
 	}
 	if serve != nil {
 		sock.wg.Add(1)
