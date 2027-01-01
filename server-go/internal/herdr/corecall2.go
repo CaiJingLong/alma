@@ -854,6 +854,21 @@ func withStarted(sent any) *jsonx.Object {
 
 var agentKind = lazyre.New(`^[\w-]+$`)
 
+const (
+	// agentStartWaitMS is how long a typed agent has to come up when the
+	// caller names no time. On a loaded computer Claude Code alone took past
+	// the 30 s it was (postmortem/883).
+	agentStartWaitMS = 45_000
+	// agentStartGraceMS is how much longer one has whose command still runs
+	// when that is over: it is starting, and closing its tab would only begin
+	// the same slow start again.
+	agentStartGraceMS = 30_000
+	// agentStartCallMS is the time for the whole agent.start call: the shell's
+	// prompt (2 s), the handoff to a fresh shell (12 s) and its prompt (8 s),
+	// then the wait above, and some to spare.
+	agentStartCallMS = 2_000 + 12_000 + 8_000 + agentStartWaitMS + agentStartGraceMS + 13_000
+)
+
 // startAgent is startAgent: types the agent's command at the pane's shell
 // and waits until the agent is up, as herdr's agent.start does. The name it
 // is given answers agent.prompt afterwards.
@@ -985,17 +1000,19 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 		s.typing.mu.Unlock()
 	}
 
-	wait := orNumber(val(p, "timeout_ms"))
+	wait, grace := orNumber(val(p, "timeout_ms")), 0.0
 	if wait == 0 {
-		wait = 30_000
+		wait, grace = agentStartWaitMS, agentStartGraceMS
 	}
 	deadline := s.now() + wait
 	shellPid := pidOrFg(t)
+	// What was typed still runs: the shell it was typed at is not in front.
+	running := false
 	canFastFail := !s.opts.Windows && !isWindowsShell(t)
 	exitedScreen := ""
 	hasExitedScreen := false
 	seenAt := 0.0
-	for round := 1; s.now() < deadline; round++ {
+	for round := 1; s.now() < deadline || running && s.now() < deadline+grace; round++ {
 		s.sleep(250)
 		if s.opts.Windows {
 			s.awaitProcesses()
@@ -1003,6 +1020,9 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 		// (Without the status the agent before it left, which would have
 		// called this one up before it was, or though it never came.)
 		now, err := s.shellNow(pane, true)
+		if err == nil {
+			running = !(IsShellTerminal(now) && (shellPid == 0 || pidOrFg(now) == shellPid))
+		}
 		if err != nil || s.Claude.AgentOf(now) == "" {
 			// The shell has no such command (an agent this computer has,
 			// asked for on another machine): say so now, in its words, not
@@ -1015,13 +1035,13 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 				if conflicts := ArgConflict(screen); len(conflicts) > conflictsBefore {
 					return nil, &RPCError{Code: "invalid_args", Message: kind + " rejected launch arguments (check your shell alias or wrapper): " + conflicts[len(conflicts)-1]}
 				}
-				if canFastFail && now != nil && IsShellTerminal(now) && (shellPid == 0 || pidOrFg(now) == shellPid) && StartReturnedToShell(before, screen, kind) {
+				if canFastFail && now != nil && !running && StartReturnedToShell(before, screen, kind) {
 					if hasExitedScreen && exitedScreen == screen {
 						detailScreen, ok := s.screenTextLines(pane, 80)
 						if !ok {
 							detailScreen = screen
 						}
-						return nil, startTimeoutError(kind, StartFailureDetail(before, detailScreen, kind))
+						return nil, startFailedError("agent_quit", kind, StartFailureDetail(before, detailScreen, kind))
 					}
 					exitedScreen = screen
 					hasExitedScreen = true
@@ -1048,7 +1068,11 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 		}
 	}
 	detailScreen, _ := s.screenTextLines(pane, 80)
-	return nil, startTimeoutError(kind, StartFailureDetail(before, detailScreen, kind))
+	code := "timeout"
+	if !running && StartReturnedToShell(before, detailScreen, kind) {
+		code = "agent_quit"
+	}
+	return nil, startFailedError(code, kind, StartFailureDetail(before, detailScreen, kind))
 }
 
 func isWindowsShell(t *jsonx.Object) bool {
@@ -1059,7 +1083,10 @@ func isWindowsShell(t *jsonx.Object) bool {
 	return false
 }
 
-func startTimeoutError(kind, detail string) *RPCError {
+// startFailedError is an agent that isn't up: `timeout` when it was not seen
+// in time, which the next try may be (task.go tries once more), `agent_quit`
+// when its command ended and left what it said, which the next one says too.
+func startFailedError(code, kind, detail string) *RPCError {
 	msg := kind + " didn't start"
 	if detail != "" {
 		// A cut through an emoji drops its first half, which JavaScript
@@ -1067,7 +1094,7 @@ func startTimeoutError(kind, detail string) *RPCError {
 		cut, _ := utf16Prefix(detail, 200)
 		msg += ": " + cut
 	}
-	return &RPCError{Code: "timeout", Message: msg}
+	return &RPCError{Code: code, Message: msg}
 }
 
 // runningWhy is runningWhy: what a refused pane is running, so the refusal
