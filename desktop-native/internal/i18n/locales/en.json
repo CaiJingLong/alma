@@ -217,6 +217,7 @@
             "loopMeta": "Every {{mins}} min · run {{count}}"
         },
         "linkMenu": {
+            "unknownAlma": "This link doesn't lead anywhere in Alma",
             "open": "Open Link",
             "openInApp": "Open in Built-in Browser",
             "openExternal": "Open in System Browser",
@@ -1811,6 +1812,7 @@
             "infographicEnabled": "Enable infographic visualization",
             "companionEnabled": "Companion persona",
             "sidebarAlmaCard": "Alma card at the top of the sidebar",
+            "sidebarAlmaSteady": "Keep her avatar the same size when her chat opens",
             "autoCollapseReasoning": "Fold thinking",
             "autoSettle": {
                 "title": "Mark inactive threads Done",
@@ -2371,6 +2373,10 @@
             "switchSidebar": {
                 "label": "Switch sidebar",
                 "description": "Switch the sidebar between Alma and Herdr"
+            },
+            "openInbox": {
+                "label": "Open Inbox",
+                "description": "Open the inbox; press again to go back"
             },
             "toggleWhisper": {
                 "label": "Toggle voice input",

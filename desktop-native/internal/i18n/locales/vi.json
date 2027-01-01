@@ -215,6 +215,7 @@
             "loopMeta": "Mỗi {{mins}} phút · lần chạy {{count}}"
         },
         "linkMenu": {
+            "unknownAlma": "Liên kết này không dẫn tới đâu trong Alma",
             "open": "Mở liên kết",
             "openInApp": "Mở trong trình duyệt tích hợp",
             "openExternal": "Mở trong trình duyệt hệ thống",
@@ -1800,6 +1801,7 @@
             "infographicEnabled": "Bật trực quan hoá infographic",
             "companionEnabled": "Nhân vật đồng hành",
             "sidebarAlmaCard": "Thẻ Alma ở đầu thanh bên",
+            "sidebarAlmaSteady": "Giữ nguyên cỡ ảnh đại diện khi mở trò chuyện của Alma",
             "autoCollapseReasoning": "Tự động thu gọn quá trình suy luận",
             "autoSettle": {
                 "title": "Đánh dấu Hoàn tất cho luồng không hoạt động",
@@ -2358,6 +2360,10 @@
             "switchSidebar": {
                 "label": "Chuyển thanh bên",
                 "description": "Chuyển thanh bên giữa Alma và Herdr"
+            },
+            "openInbox": {
+                "label": "Mở Hộp thư đến",
+                "description": "Mở hộp thư đến; nhấn lần nữa để quay lại"
             },
             "toggleWhisper": {
                 "label": "Bật/tắt nhập bằng giọng nói",

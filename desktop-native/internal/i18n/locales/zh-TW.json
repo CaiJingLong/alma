@@ -215,6 +215,7 @@
             "loopMeta": "每 {{mins}} 分鐘 · 第 {{count}} 次"
         },
         "linkMenu": {
+            "unknownAlma": "這個連結在 Alma 裡沒有對應的頁面",
             "open": "開啟連結",
             "openInApp": "在內建瀏覽器中開啟",
             "openExternal": "在系統瀏覽器中開啟",
@@ -1803,6 +1804,7 @@
             "infographicEnabled": "啟用資訊圖視覺化",
             "companionEnabled": "擬人陪伴",
             "sidebarAlmaCard": "側邊欄頂部的 Alma 卡片",
+            "sidebarAlmaSteady": "開啟主對話時頭像保持原大小",
             "autoCollapseReasoning": "預設摺疊思考過程",
             "autoSettle": {
                 "title": "閒置工作階段標為完成",
@@ -2363,6 +2365,10 @@
             "switchSidebar": {
                 "label": "切換 Alma / Herdr 側邊欄",
                 "description": "在 Alma 和 Herdr 兩個側邊欄之間切換"
+            },
+            "openInbox": {
+                "label": "開啟收件匣",
+                "description": "開啟收件匣，再按一次回到原處"
             },
             "toggleWhisper": {
                 "label": "切換語音輸入",

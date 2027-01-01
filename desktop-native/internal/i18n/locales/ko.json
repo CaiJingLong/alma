@@ -217,6 +217,7 @@
             "loopMeta": "{{mins}}분마다 · {{count}}번째 실행"
         },
         "linkMenu": {
+            "unknownAlma": "이 링크에 해당하는 페이지가 Alma에 없어요",
             "open": "링크 열기",
             "openInApp": "내장 브라우저에서 열기",
             "openExternal": "시스템 브라우저에서 열기",
@@ -1811,6 +1812,7 @@
             "infographicEnabled": "인포그래픽 시각화 활성화",
             "companionEnabled": "컴패니언 페르소나",
             "sidebarAlmaCard": "사이드바 상단의 Alma 카드",
+            "sidebarAlmaSteady": "메인 대화를 열어도 아바타 크기 유지",
             "autoCollapseReasoning": "Thinking 접기",
             "autoSettle": {
                 "title": "활동 없는 채팅을 완료로 표시",
@@ -2371,6 +2373,10 @@
             "switchSidebar": {
                 "label": "사이드바 전환",
                 "description": "사이드바를 Alma와 Herdr 사이에서 전환해요"
+            },
+            "openInbox": {
+                "label": "Inbox 열기",
+                "description": "Inbox를 열어요. 다시 누르면 보던 화면으로 돌아가요"
             },
             "toggleWhisper": {
                 "label": "음성 입력 시작/중지",
