@@ -411,6 +411,27 @@ func (b *inboxHub) ours(ctx context.Context, db *sql.DB, threadID string) (ok, m
 	return false, main, err
 }
 
+// saidInItsChat reports whether threadID is the hidden chat a routine runs in
+// for another chat: what it answers is posted there word for word, and that is
+// the one row to read (GitHub: alma-releases#1200). A run that fails posts
+// nothing, so its own row stays (failed).
+func saidInItsChat(ctx context.Context, db *sql.DB, threadID string) (bool, error) {
+	var meta sql.NullString
+	err := db.QueryRowContext(ctx, `SELECT "metadata" FROM "chat_threads" WHERE "id" = ?`, threadID).Scan(&meta)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	v, err := jsonx.Parse([]byte(meta.String))
+	if err != nil {
+		return false, nil
+	}
+	m, ok := jsonx.AsObject(v)
+	return ok && jsonx.Truthy(m.Val("isCron")) && jsonx.Truthy(m.Val("cronFor")), nil
+}
+
 // replied notes a finished reply. at is when the clients were told, 0 for not
 // known: one that has the chat open says that it is read right after, and that
 // has to be later than this.
@@ -429,6 +450,9 @@ func (b *inboxHub) replied(ctx context.Context, db *sql.DB, threadID, messageID,
 	}
 	ok, main, err := b.ours(ctx, db, threadID)
 	if err != nil || !ok {
+		return err
+	}
+	if sent, err := saidInItsChat(ctx, db, threadID); err != nil || sent {
 		return err
 	}
 	if silent, err := silentReply(ctx, db, messageID); err != nil || silent {
