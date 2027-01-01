@@ -5771,8 +5771,8 @@ struct AgentComposer: View, Equatable {
         return ["model", "compact"].filter(names.contains)
     }
 
-    /// OpenCode's model is the computer's to switch; its /compact is not.
-    private var canCompact: Bool { pane.agent != "opencode" && modelPicker != nil || quickCommands.contains("compact") }
+    /// OpenCode's and Dim's model is the computer's to switch; their /compact is not.
+    private var canCompact: Bool { !AgentPickerState.hostSwitches(pane.agent) && modelPicker != nil || quickCommands.contains("compact") }
 
     /// What More holds: what the chat can do beyond a message.
     private var moreItems: [AttachMenuItem] {
