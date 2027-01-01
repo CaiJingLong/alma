@@ -1927,8 +1927,8 @@ Usage:
   alma cron update <id> [options]       Edit a cron job (--model, --reasoning-effort/--effort <lvl|auto>, --mcp a,b|none, --timeout 30m|0|default)
   alma cron remove <id>                 Remove a cron job (its run history is kept)
   alma cron run <id>                    Run a cron job now
-  alma cron enable <id>                 Enable a cron job
-  alma cron disable <id>                Disable a cron job
+  alma cron pause <id>                  Pause a cron job: kept as it is, not run on its schedule (also: disable)
+  alma cron resume <id>                 Run a paused cron job on its schedule again (also: enable)
   alma cron history <id> [--json] [--limit N]  Show job run history (start, duration, result; ✅ done, ⏭️ nothing to report, ❌ failed, ⏳ running; --json: whole results)
 
   alma secret list                      List stored secrets (names only — values are write-only)
@@ -11686,13 +11686,14 @@ Without --squad: the squad of the project this folder is in.`;
             if (Array.isArray(jobs) && jobs.length > 0) {
                 for (const j of jobs) {
                     const status = j.enabled ? '✅' : '⏸️';
+                    const pausedSuffix = j.enabled ? '' : '  paused';
                     const lastRun = j.lastRunAt ? formatDate(j.lastRunAt) : 'never';
                     const timezoneSuffix = j.scheduleType === 'cron' && j.payload?.timezone ? `  tz:${j.payload.timezone}` : '';
                     const modelSuffix = j.payload?.model ? `  model:${j.payload.model}` : '';
                     const effortSuffix = j.payload?.reasoningEffort ? `  effort:${j.payload.reasoningEffort}` : '';
                     const timeoutSuffix = typeof j.payload?.timeoutSeconds === 'number' ? `  timeout:${formatCronTimeout(j.payload.timeoutSeconds)}` : '';
                     console.log(
-                        `${status} ${j.id.slice(0, 8)}  ${j.name}  [${j.scheduleType}:${j.schedule}]${timezoneSuffix}${modelSuffix}${effortSuffix}${timeoutSuffix}  mode:${j.executionMode}  runs:${j.runCount}  last:${lastRun}`
+                        `${status} ${j.id.slice(0, 8)}  ${j.name}${pausedSuffix}  [${j.scheduleType}:${j.schedule}]${timezoneSuffix}${modelSuffix}${effortSuffix}${timeoutSuffix}  mode:${j.executionMode}  runs:${j.runCount}  last:${lastRun}`
                     );
                 }
             } else {
@@ -11727,6 +11728,7 @@ Without --squad: the squad of the project this folder is in.`;
                 console.error('  --timeout DURATION     time limit for one run (90, 45s, 30m, 2h; 30s–24h; 0/none = no limit).');
                 console.error('                         Default: cron.defaultTimeoutSeconds (600 s unless set). A run that hits it is');
                 console.error('                         stopped, recorded as failed, and a failure notice goes to --deliver-to.');
+                console.error('  --paused               create it paused; alma cron resume <id> starts it');
                 console.error('Examples:');
                 console.error('  alma cron add "morning-check" cron "0 9 * * *" --prompt "Check my emails"');
                 console.error('  alma cron add "deep-digest" cron "0 9 * * *" --prompt "Analyze daily news" --reasoning-effort high');
@@ -11745,6 +11747,7 @@ Without --squad: the squad of the project this folder is in.`;
             let explicitBot = false;
             for (let i = 5; i < args.length; i++) {
                 if (args[i] === '--mode' && args[i + 1]) body.executionMode = args[++i];
+                else if (args[i] === '--paused' || args[i] === '--disabled') body.enabled = false;
                 else if (args[i] === '--prompt' && args[i + 1]) body.payload.agentTurn = args[++i];
                 else if (args[i] === '--event' && args[i + 1]) body.payload.systemEvent = args[++i];
                 else if (args[i] === '--thread-id' && args[i + 1]) body.payload.threadId = args[++i];
@@ -11809,7 +11812,7 @@ Without --squad: the squad of the project this folder is in.`;
             const job = await api('POST', '/api/cron/jobs', body);
             const timezoneSuffix = job.scheduleType === 'cron' && job.payload?.timezone ? ` tz:${job.payload.timezone}` : '';
             const effortSuffix = job.payload?.reasoningEffort ? ` effort:${job.payload.reasoningEffort}` : '';
-            console.log(`✅ Job created: ${job.id} "${job.name}" [${job.scheduleType}:${job.schedule}]${timezoneSuffix}${effortSuffix}`);
+            console.log(`✅ Job created: ${job.id} "${job.name}" [${job.scheduleType}:${job.schedule}]${timezoneSuffix}${effortSuffix}${job.enabled === false ? ' paused' : ''}`);
             return;
         }
 
@@ -11908,7 +11911,7 @@ Without --squad: the squad of the project this folder is in.`;
             return;
         }
 
-        if (subcmd === 'enable' || subcmd === 'disable') {
+        if (['enable', 'disable', 'pause', 'resume'].includes(subcmd)) {
             const id = args[2];
             if (!id) {
                 console.error(`Usage: alma cron ${subcmd} <id>`);
@@ -11916,8 +11919,9 @@ Without --squad: the squad of the project this folder is in.`;
             }
             const jobs = await api('GET', '/api/cron/jobs');
             const match = resolveCronJob(jobs, id);
-            await api('POST', `/api/cron/jobs/${match.id}/toggle`, { enabled: subcmd === 'enable' });
-            console.log(`✅ Job ${subcmd}d: ${match.name}`);
+            const enabled = subcmd === 'enable' || subcmd === 'resume';
+            await api('POST', `/api/cron/jobs/${match.id}/toggle`, { enabled });
+            console.log(enabled ? `✅ Resumed: ${match.name}` : `⏸️ Paused: ${match.name} (alma cron resume ${match.id.slice(0, 8)} starts it again)`);
             return;
         }
 
