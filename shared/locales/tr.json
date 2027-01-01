@@ -6846,6 +6846,8 @@
         "unsupported": "Bu bilgisayar henüz desteklenmiyor",
         "needs": "Yükleyiciye ihtiyaç duyan bir şey eksik",
         "needsHint": "Ne olduğunu görmek için Detayları açın, veya rapor edin ve yardımcı olacağız.",
+        "admin": "Herdr Core yönetici olarak çalışıyor",
+        "adminHint": "Yönetici olarak bir terminal açın, “hc server stop” komutunu çalıştırın, sonra tekrar deneyin.",
         "failed": "Bir şeyler ters gitti",
         "failedHint": "Tekrar deneyin, veya detaylarıyla rapor edin ve yardımcı olacağız."
       }

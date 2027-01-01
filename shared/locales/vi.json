@@ -6824,6 +6824,8 @@
                 "unsupported": "Máy tính này chưa được hỗ trợ",
                 "needs": "Thiếu thứ gì đó mà trình cài đặt cần",
                 "needsHint": "Mở Chi tiết để xem là gì, hoặc báo lỗi và chúng tôi sẽ hỗ trợ.",
+                "admin": "Herdr Core đang chạy với quyền quản trị viên",
+                "adminHint": "Mở terminal với quyền quản trị viên, chạy “hc server stop”, rồi thử lại.",
                 "failed": "Đã xảy ra lỗi",
                 "failedHint": "Hãy thử lại, hoặc báo lỗi kèm chi tiết và chúng tôi sẽ hỗ trợ."
             }

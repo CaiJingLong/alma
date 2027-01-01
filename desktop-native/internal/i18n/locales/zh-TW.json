@@ -6817,6 +6817,8 @@
                 "unsupported": "暫不支援這台電腦",
                 "needs": "缺少安裝所需的元件",
                 "needsHint": "展開詳情檢視缺少什麼，或者報告給我們，我們來幫你。",
+                "admin": "Herdr Core 正以系統管理員身分執行",
+                "adminHint": "以系統管理員身分開啟終端機，執行「hc server stop」，然後重試。",
                 "failed": "出了點問題",
                 "failedHint": "請重試，或者帶上詳情報告給我們，我們來幫你。"
             }

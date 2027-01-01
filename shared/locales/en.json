@@ -6892,6 +6892,8 @@
                 "unsupported": "This computer isn't supported yet",
                 "needs": "Something the installer needs is missing",
                 "needsHint": "Open Details to see what, or report it and we'll help.",
+                "admin": "Herdr Core is running as administrator",
+                "adminHint": "Open a terminal as administrator, run “hc server stop”, then try again.",
                 "failed": "Something went wrong",
                 "failedHint": "Try again, or report it with the details and we'll help."
             }
