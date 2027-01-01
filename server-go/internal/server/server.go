@@ -712,6 +712,7 @@ func New(cfg Config) *Server {
 			s.Archive.Observe(frame) // a deleted or incognito chat keeps no archive
 		}
 		s.inbox.threadEvent(frame)
+		s.chromeTurnOver(frame)
 	}
 	s.Threads.HiddenThread = s.lanes.Has    // after OnBroadcast: the orchestrator above hears a lane, no client does
 	s.Threads.LiveRooms = func() []string { // a room's members think in their lanes: it has no turn of its own
