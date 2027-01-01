@@ -4914,7 +4914,10 @@ struct AgentComposer: View, Equatable {
         case .tap, .send, .edit, .polish:
             Task {
                 let words = await dictation.finish()
-                guard !words.isEmpty else { return }
+                guard !words.isEmpty else {
+                    dictation.sayNothingHeard()
+                    return
+                }
                 Haptics.impact(.light)
                 let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 text = typed.isEmpty ? words : typed + " " + words
