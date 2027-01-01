@@ -327,6 +327,7 @@
       "emptyHint": "Henüz deftere koyulan şey yok. Kutu içindeki mesajla birlikte {{key}} tuşuna basıp deftere koyun."
     },
     "continueTurnMessage": "Devam et",
+    "replyInterrupted": "Yanıt kesildi",
     "responseInterrupted": "Yanıt kesildi. Yukarıdaki içerik eksik olabilir; devam etmek için yeni bir mesaj gönderin.",
     "enterToContinue": "Devam etmek için Enter tuşuna basın, ya da bir mesaj yazın",
     "loadSlow": "Bu konuşma hala yükleniyor…",

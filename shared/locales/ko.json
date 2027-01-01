@@ -351,6 +351,7 @@
             "cancelQuote": "인용 제거",
             "notePlaceholder": "이 부분에 답장…"
         },
+        "replyInterrupted": "답변이 중단됐어요",
         "responseInterrupted": "응답이 중단됐어요. 위 내용이 완전하지 않을 수 있어요. 계속하려면 메시지를 보내세요.",
         "workedFor": "{{duration}} 동안 작업함",
         "backgroundAgentsRunning_one": "백그라운드에서 에이전트 {{count}}개가 아직 실행 중 · 끝나면 자동으로 계속해요",

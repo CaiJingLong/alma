@@ -327,6 +327,7 @@
             "emptyHint": "Chưa cất gì. Nhấn {{key}} khi có tin nhắn trong ô nhập để cất nó."
         },
         "continueTurnMessage": "Tiếp tục",
+        "replyInterrupted": "Phản hồi bị gián đoạn",
         "responseInterrupted": "Phản hồi bị gián đoạn. Nội dung ở trên có thể chưa đầy đủ; hãy gửi tin nhắn khác để tiếp tục.",
         "enterToContinue": "Nhấn Enter để tiếp tục, hoặc gõ tin nhắn",
         "loadSlow": "Vẫn đang tải cuộc trò chuyện này…",
