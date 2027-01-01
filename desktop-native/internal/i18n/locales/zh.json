@@ -227,6 +227,11 @@
         "sendAfterUpload": "上传完成后发送",
         "uploadFailedRetry": "上传失败 · 重试",
         "retryUpload": "重新上传",
+        "attachFailedToast": "{{name}} 没能添加，请再试一次。",
+        "attachTooLarge": "{{name}} 超过了 {{size}} 的上限。",
+        "attachUpdateOther": "{{name}} 超过了 50 MB。把 {{host}} 上的 Alma 更新后，就能发送更大的文件。",
+        "theOtherComputer": "另一台电脑",
+        "pasteImageUnreadable": "读不出剪贴板里的图片。请把它存成文件再添加。",
         "uploadFailedToast": "{{name}} 上传失败，点击它重试。",
         "uploadFailedBlocks": "有一张图片没有上传成功，请重试或移除后再发送。",
         "find": {

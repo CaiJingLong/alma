@@ -225,6 +225,11 @@
     "sendAfterUpload": "Yükleme bittiğinde Gönder",
     "uploadFailedRetry": "Yükleme başarısız · Tekrar",
     "retryUpload": "Yüklemeyi Tekrar Dene",
+    "attachFailedToast": "{{name}} eklenemedi. Lütfen tekrar deneyin.",
+    "attachTooLarge": "{{name}}, {{size}} sınırını aşıyor.",
+    "attachUpdateOther": "{{name}} 50 MB'den büyük. Daha büyük dosyalar göndermek için {{host}} üzerindeki Alma'yı güncelleyin.",
+    "theOtherComputer": "diğer bilgisayar",
+    "pasteImageUnreadable": "Panodaki resim okunamadı. Dosya olarak kaydedip ekleyin.",
     "uploadFailedToast": "{{name}} yüklenemedi. Tekrar denemek için tıklayın.",
     "uploadFailedBlocks": "Görsel yüklenemedi. Tekrar dene veya sil, sonra gönder.",
     "find": {

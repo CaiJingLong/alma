@@ -225,6 +225,11 @@
         "sendAfterUpload": "Sẽ gửi khi tải lên xong",
         "uploadFailedRetry": "Tải lên thất bại · Thử lại",
         "retryUpload": "Thử lại tải lên",
+        "attachFailedToast": "Không đính kèm được {{name}}. Vui lòng thử lại.",
+        "attachTooLarge": "{{name}} vượt quá giới hạn {{size}}.",
+        "attachUpdateOther": "{{name}} lớn hơn 50 MB. Hãy cập nhật Alma trên {{host}} để gửi tệp lớn hơn.",
+        "theOtherComputer": "máy tính kia",
+        "pasteImageUnreadable": "Không đọc được ảnh trong bộ nhớ tạm. Hãy lưu thành tệp rồi đính kèm.",
         "uploadFailedToast": "Không thể tải lên {{name}}. Bấm vào để thử lại.",
         "uploadFailedBlocks": "Có ảnh chưa tải lên được. Hãy thử lại hoặc gỡ nó rồi gửi.",
         "find": {

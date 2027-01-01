@@ -227,6 +227,11 @@
         "sendAfterUpload": "Sends when the upload finishes",
         "uploadFailedRetry": "Upload failed · Retry",
         "retryUpload": "Retry upload",
+        "attachFailedToast": "Couldn't attach {{name}}. Please try again.",
+        "attachTooLarge": "{{name}} is over the {{size}} limit.",
+        "attachUpdateOther": "{{name}} is over 50 MB. Update Alma on {{host}} to send larger files.",
+        "theOtherComputer": "the other computer",
+        "pasteImageUnreadable": "Couldn't read the picture on the clipboard. Save it as a file and attach that.",
         "uploadFailedToast": "Couldn't upload {{name}}. Click it to retry.",
         "uploadFailedBlocks": "An image didn't upload. Retry it or remove it, then send.",
         "find": {

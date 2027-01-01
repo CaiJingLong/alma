@@ -227,6 +227,11 @@
         "sendAfterUpload": "업로드가 끝나면 보내요",
         "uploadFailedRetry": "업로드 실패 · 다시 시도",
         "retryUpload": "업로드 다시 시도",
+        "attachFailedToast": "{{name}} 파일을 첨부하지 못했어요. 다시 시도해 주세요.",
+        "attachTooLarge": "{{name}} 파일이 {{size}} 제한을 넘어요.",
+        "attachUpdateOther": "{{name}} 파일이 50MB를 넘어요. {{host}}의 Alma를 업데이트하면 더 큰 파일을 보낼 수 있어요.",
+        "theOtherComputer": "다른 컴퓨터",
+        "pasteImageUnreadable": "클립보드의 이미지를 읽지 못했어요. 파일로 저장한 뒤 첨부해 주세요.",
         "uploadFailedToast": "{{name}} 파일을 업로드하지 못했어요. 클릭하면 다시 시도해요.",
         "uploadFailedBlocks": "업로드하지 못한 이미지가 있어요. 다시 시도하거나 제거한 다음 보내세요.",
         "find": {

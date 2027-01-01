@@ -227,6 +227,11 @@
         "sendAfterUpload": "アップロード完了後に送信",
         "uploadFailedRetry": "アップロード失敗 · 再試行",
         "retryUpload": "もう一度アップロード",
+        "attachFailedToast": "{{name}} を添付できませんでした。もう一度お試しください。",
+        "attachTooLarge": "{{name}} は上限の {{size}} を超えています。",
+        "attachUpdateOther": "{{name}} は 50 MB を超えています。{{host}} の Alma を更新すると、より大きなファイルを送れます。",
+        "theOtherComputer": "もう一台のコンピュータ",
+        "pasteImageUnreadable": "クリップボードの画像を読み取れませんでした。ファイルに保存してから添付してください。",
         "uploadFailedToast": "{{name}} をアップロードできませんでした。クリックして再試行します。",
         "uploadFailedBlocks": "アップロードできなかった画像があります。再試行するか削除してから送信してください。",
         "find": {
