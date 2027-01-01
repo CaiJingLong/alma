@@ -41537,6 +41537,8 @@ ${memoryList}`;
                         usage: { purpose: 'tool', threadId: input.threadId },
                     }),
                 parseModel: parseModelString,
+                isAgentProvider: providerId => databaseService.getAllProviders().some(p => p.id === providerId && p.type === 'acp'),
+                listModels: () => this.listEnabledModelStrings(),
             });
             if (!resolved) {
                 if (!res.writableEnded) res.status(400).json({ error: PROMPT_OPTIMIZE_NO_MODEL });
