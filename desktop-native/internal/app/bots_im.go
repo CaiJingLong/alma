@@ -62,7 +62,8 @@ func (a *App) chatOrBotIM(c *ui.Context, p *theme.Palette, ts *threadState) {
 	a.chat(c, p, ts)
 }
 
-// botDMFor is the bot whose DM thread this is, if any.
+// botDMFor is the bot this chat is with, if any: its main chat or one of its
+// topics (bots_topics.go).
 func (a *App) botDMFor(threadID string) *api.BotProfile {
 	if threadID == "" {
 		return nil
@@ -72,14 +73,14 @@ func (a *App) botDMFor(threadID string) *api.BotProfile {
 			return &a.bots.bots[i]
 		}
 	}
-	return nil
+	return a.botTopicFor(threadID)
 }
 
-// botTitled is the bot whose own 1:1 chat this thread is: its title is the
+// botTitled is the bot whose main 1:1 chat this thread is: its title is the
 // bot's face and name. The default bot's chat is Alma's own conversation,
-// which goes by hers.
+// which goes by hers, and a bot's topic goes by its own title.
 func (a *App) botTitled(threadID string) *api.BotProfile {
-	if b := a.botDMFor(threadID); b != nil && !b.IsDefault {
+	if b := a.botDMFor(threadID); b != nil && !b.IsDefault && botMainIs(b, threadID) {
 		return b
 	}
 	return nil
@@ -803,14 +804,16 @@ func (a *App) botIMMarkdownText(c *ui.Context, p *theme.Palette, key, text strin
 		msgCopyOptions(&m.o, &s.prose)
 		m.o.LinkIcon, m.o.LinkLabel, m.o.InlineEmoji = s.prose.LinkIcon, s.prose.LinkLabel, msgInlineEmoji
 		m.o.Reveal = nil // a bubble lands whole
+		m.o.OnLinkClick = a.almaLinkClick(s.prose.OnLinkClick)
 		th := *s.prose.Theme
-		k := th.FontSize / botIMTextSize
+		size := a.botIMSize()
+		k := th.FontSize / size
 		th.BlockSpacing *= k
 		th.ListPadding *= k
 		th.ListItemPadding *= k
 		th.NestedListIndent *= k
 		th.NestedListSpacing *= k
-		th.FontSize, th.LineHeight = botIMTextSize, botIMTextLH
+		th.FontSize, th.LineHeight = size, botIMTextLH
 		th.Text, th.Marker, th.QuoteText = p.Foreground, p.Foreground, p.Foreground
 		m.o.Theme = &th
 	}
@@ -823,10 +826,10 @@ func (a *App) botIMMarkdownText(c *ui.Context, p *theme.Palette, key, text strin
 func (a *App) botIMText(c *ui.Context, p *theme.Palette, text string, fg ui.Color, self bool) {
 	spans := botIMSpans(text, p, self)
 	if len(spans) == 1 && spans[0].Color == (ui.Color{}) {
-		ui.Text(c, text).FontSize(botIMTextSize).LineHeight(botIMTextLH).TextColor(fg).Wrap()
+		ui.Text(c, text).FontSize(a.botIMSize()).LineHeight(botIMTextLH).TextColor(fg).Wrap()
 		return
 	}
-	ui.RichText(c, spans...).FontSize(botIMTextSize).LineHeight(botIMTextLH).TextColor(fg).Wrap()
+	ui.RichText(c, spans...).FontSize(a.botIMSize()).LineHeight(botIMTextLH).TextColor(fg).Wrap()
 }
 
 // botIMSpans splits text on @mentions: each one takes the accent color, a

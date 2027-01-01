@@ -205,6 +205,7 @@ struct AgentPaneView: View {
                 switch current {
                 case .chat:
                     AgentChatView(agents: agents, pane: pane, lead: lead, rail: rail, findRequest: findRequest, fileQuote: $fileQuote, sideBack: $sideBack) { withAnimation(Motion.snappy) { mode = .screen } }
+                        .topVeil(Theme.Surface.background)
                         .id(pane.id).transition(.opacity)
                         // A tapped link opens in the phone's browser; the
                         // message's long-press menu can open it on the
@@ -609,7 +610,7 @@ extension AgentPaneView {
     /// leaves some out.
     private func shownApps(_ pane: HerdrPane) -> [AgentApp] {
         AgentApp.allCases.filter { a in
-            (!a.needsFolder || pane.cwd != nil) && (a != .desktop || app.hasScreen(on: computer)) && (a.feature.map(app.settings.shows) ?? true)
+            (!a.needsFolder || pane.cwd != nil) && (a != .terminal || machine(of: pane) == nil) && (a != .desktop || app.hasScreen(on: computer)) && (a.feature.map(app.settings.shows) ?? true)
         }
     }
 
@@ -654,7 +655,8 @@ extension AgentPaneView {
         Haptics.selection()
         guard let backend = app.backend(on: computer) else { return }
         dockTab = tab
-        dock = AgentDockModel(paneID: paneID, cwd: agentsHere?.snapshot.pane(paneID)?.cwd ?? lastPane?.cwd,
+        let pane = agentsHere?.snapshot.pane(paneID) ?? lastPane
+        dock = AgentDockModel(paneID: paneID, cwd: pane?.cwd, machine: pane.flatMap(machine(of:)),
                               backend: backend, chat: agentsHere?.chatModel(for: paneID))
     }
 
@@ -5776,8 +5778,8 @@ struct AgentComposer: View, Equatable {
         return ["model", "compact"].filter(names.contains)
     }
 
-    /// OpenCode's model is the computer's to switch; its /compact is not.
-    private var canCompact: Bool { pane.agent != "opencode" && modelPicker != nil || quickCommands.contains("compact") }
+    /// OpenCode's and Dim's model is the computer's to switch; their /compact is not.
+    private var canCompact: Bool { !AgentPickerState.hostSwitches(pane.agent) && modelPicker != nil || quickCommands.contains("compact") }
 
     /// What More holds: what the chat can do beyond a message.
     private var moreItems: [AttachMenuItem] {
@@ -6027,9 +6029,7 @@ struct RailProbe: UIViewRepresentable {
 
     @MainActor
     static var activeWindow: UIWindow? {
-        let windows = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
+        let windows = AppScenes.mains.flatMap(\.windows)
         return windows.first(where: \.isKeyWindow) ?? windows.first
     }
 

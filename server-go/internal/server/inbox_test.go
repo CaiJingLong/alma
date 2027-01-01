@@ -405,6 +405,33 @@ func TestInboxReplies(t *testing.T) {
 	g.want("")
 }
 
+// A routine that runs for a chat is one row, the chat's: its answer is posted
+// there, and the hidden chat it ran in says the same. One with no chat of its
+// own, and one that failed, have nowhere else to be read.
+func TestInboxRoutineOnce(t *testing.T) {
+	g := newInboxRig(t)
+	g.thread("chat", "Daily digest", "")
+	g.thread("run", "⏰ Cron: Daily digest", `{"isCron":true,"cronFor":"chat"}`)
+	g.thread("alone", "⏰ Cron: Backup", `{"isCron":true}`)
+	g.thread("broke", "⏰ Cron: Prices", `{"isCron":true,"cronFor":"chat"}`)
+	for _, id := range []string{"run", "chat", "alone"} {
+		g.says(id, id+"-a", "assistant", "26 versions today.", 0)
+		g.event(`{"type":"generation_completed","data":{"threadId":"` + id + `","assistantMessageId":"` + id + `-a"}}`)
+	}
+	g.event(`{"type":"generation_error","data":{"threadId":"broke","error":{"message":"No credit left"}}}`)
+	g.until("three rows", func() bool { return strings.Count(g.rows(), "\n") == 2 })
+	rows := g.rows()
+	for _, want := range []string{"alma:chat reply", "alma:alone reply", "alma:broke failed"} {
+		if !strings.Contains(rows, want) {
+			t.Fatalf("no %q in\n%s", want, rows)
+		}
+	}
+	time.Sleep(50 * time.Millisecond)
+	if rows := g.rows(); strings.Contains(rows, "alma:run ") {
+		t.Fatalf("the run has a row of its own:\n%s", rows)
+	}
+}
+
 // Later is the chat's own; news since brings it back.
 func TestInboxLater(t *testing.T) {
 	g := newInboxRig(t)

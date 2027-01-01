@@ -127,6 +127,7 @@ func (s *Server) herdrGoRuntime(o herdr.RuntimeOptions) *herdr.Runtime {
 	svc := s.herdrSvc
 	svc.Runtime = rt
 	rt.Router.Opencode = svc.OpencodeModels()
+	rt.Router.Dim = svc.DimChats()
 	svc.RPC = rt.PhoneRPC()
 	svc.PaneCwd = rt.PaneCwd()
 	svc.Transcript = rt.TranscriptFor()
@@ -289,7 +290,7 @@ func (s *Server) herdrSocketGo(w http.ResponseWriter, r *http.Request) bool {
 		}
 	default:
 		msgs = make(chan string)
-		serve = func(ctx context.Context) { s.herdrSvc.ServeScreen(ctx, q.Get("pane"), q.Get("patch") == "1", sock, msgs) }
+		serve = func(ctx context.Context) { s.herdrSvc.ServeScreen(ctx, q.Get("pane"), herdr.ScreenWants{Patches: q.Get("patch") == "1", Copies: q.Get("copy") == "1"}, sock, msgs) }
 	}
 	if serve != nil {
 		sock.wg.Add(1)
