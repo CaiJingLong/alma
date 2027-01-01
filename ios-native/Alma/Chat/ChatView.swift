@@ -1160,7 +1160,7 @@ struct ChatView: View {
         .topBand {
             if headerInPage || app.bots.room(for: model.threadId) != nil {
                 VStack(spacing: 6) {
-                    if headerInPage { pageHeader }
+                    if headerInPage { pageHeader.headerFade(Theme.Personal.page) }
                     if let room = app.bots.room(for: model.threadId) {
                         BotRoomBannerView(room: room)
                     }

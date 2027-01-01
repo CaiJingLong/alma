@@ -38,6 +38,29 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
         return best ?? bar.buttons.firstMatch
     }
 
+    /// The glass of a chat's title, which is words and no button: their box
+    /// and the capsule's inset either side. `capsule` takes the bar's widest
+    /// button, and in a chat that is the Subagents circle: a test that
+    /// looked for the title there measured the circle against itself.
+    private func chatCapsule(_ app: XCUIApplication) -> CGRect {
+        let screen = app.windows.firstMatch.frame
+        let words = chatTitles(app).map { $0.frame }.filter { screen.intersects($0) }.min { $0.width < $1.width }
+        guard let words else {
+            XCTFail("no chat title in the bar: \(barTexts(app))")
+            return .zero
+        }
+        return words.insetBy(dx: -14, dy: (words.height - 44) / 2)
+    }
+
+    /// The bars' elements that read as the long title the tests give a chat:
+    /// the words as they show, and the whole run of them behind the
+    /// capsule's ends. Not the bar's own title, a point wide and unseen.
+    private func chatTitles(_ app: XCUIApplication) -> [XCUIElement] {
+        app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH '魔兽永恒术士'"))
+            .allElementsBoundByIndex.filter { $0.exists && $0.frame.width > 4 }
+    }
+
     private func check(_ app: XCUIApplication, _ name: String, circle: XCUIElement) {
         let cap = capsule(app)
         XCTAssertTrue(circle.waitForExistence(timeout: 10))
@@ -74,14 +97,14 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
         let bar = app.navigationBars.firstMatch
         let subagents = bar.buttons.matching(NSPredicate(format: "label IN {'Subagents', '子 Agent'}")).firstMatch
         XCTAssertTrue(subagents.waitForExistence(timeout: 15))
-        let cap = capsule(app)
+        let cap = chatCapsule(app)
         let back = bar.buttons.element(boundBy: 0)
-        note("long-title: capsule \(cap.frame) back \(back.frame) subagents \(subagents.frame) window \(app.windows.firstMatch.frame)")
+        note("long-title: capsule \(cap) back \(back.frame) subagents \(subagents.frame) window \(app.windows.firstMatch.frame)")
         shot("chat-long-title")
         // The button's frame is its symbol; the trailing glass starts ~4pt
         // left of it.
-        XCTAssertLessThanOrEqual(cap.frame.maxX, subagents.frame.minX - 8, "title capsule runs under the trailing glass")
-        XCTAssertGreaterThan(cap.frame.minX, back.frame.maxX, "title capsule runs under the back button")
+        XCTAssertLessThanOrEqual(cap.maxX, subagents.frame.minX - 8, "title capsule runs under the trailing glass")
+        XCTAssertGreaterThan(cap.minX, back.frame.maxX, "title capsule runs under the back button")
     }
 
     /// A chat with a project and a long title, the back swipe started and
@@ -419,7 +442,7 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
         let bar = app.navigationBars.firstMatch
         let subagents = bar.buttons.matching(NSPredicate(format: "label IN {'Subagents', '子 Agent'}")).firstMatch
         XCTAssertTrue(subagents.waitForExistence(timeout: 15))
-        let before = capsule(app).frame
+        let before = chatCapsule(app)
         let titles = titleCount(app)
         note("swipe \(name) before: capsule \(before) bars \(app.navigationBars.count) titles \(titleCount(app))")
         shot("chat-swipe-\(name)-before")
@@ -445,17 +468,17 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
             sleep(3)
             let bar = app.navigationBars.firstMatch
             XCTAssertTrue(subagents.waitForExistence(timeout: 5), "the chat is gone: the swipe went through")
-            let cap = capsule(app)
+            let cap = chatCapsule(app)
             let back = bar.buttons.element(boundBy: 0)
-            note("swipe \(name) after \(round): capsule \(cap.frame) back \(back.frame) subagents \(subagents.frame) bars \(app.navigationBars.count) titles \(titleCount(app))")
+            note("swipe \(name) after \(round): capsule \(cap) back \(back.frame) subagents \(subagents.frame) bars \(app.navigationBars.count) titles \(titleCount(app))")
             note("swipe \(name) after \(round) texts: \(barTexts(app))")
             shot("chat-swipe-\(name)-after-\(round)")
             XCTAssertEqual(titleCount(app), titles, "the title is drawn more than once")
             XCTAssertEqual(capsuleCount(app), 1, "more than one title capsule in the bar")
-            XCTAssertLessThanOrEqual(cap.frame.maxX, subagents.frame.minX - 8, "title capsule runs under the trailing glass")
-            XCTAssertGreaterThan(cap.frame.minX, back.frame.maxX, "title capsule runs under the back button")
-            XCTAssertEqual(cap.frame.width, before.width, accuracy: 1, "the capsule came back another size")
-            XCTAssertEqual(cap.frame.midX, before.midX, accuracy: 1, "the capsule came back somewhere else")
+            XCTAssertLessThanOrEqual(cap.maxX, subagents.frame.minX - 8, "title capsule runs under the trailing glass")
+            XCTAssertGreaterThan(cap.minX, back.frame.maxX, "title capsule runs under the back button")
+            XCTAssertEqual(cap.width, before.width, accuracy: 1, "the capsule came back another size")
+            XCTAssertEqual(cap.midX, before.midX, accuracy: 1, "the capsule came back somewhere else")
             // Nothing clips this phone's bar: the glass is as tall as the
             // circles either side. Shorter, it kept a clip it met mid-swipe
             // and fell back to the smaller, tighter lines a clip calls for.
@@ -472,21 +495,22 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
             .joined(separator: " | ")
     }
 
-    /// The title capsule's glass: the tallest of the bars' elements that
-    /// read as the chat's title — the capsule's button (a leading item on a
-    /// phone), or its text where the capsule is the principal item.
+    /// The title capsule's glass as drawn, rim to rim.
     private func glassHeight(_ app: XCUIApplication) -> CGFloat {
-        func title() -> NSPredicate { NSPredicate(format: "label BEGINSWITH '魔兽永恒术士'") }
-        let found = app.navigationBars.staticTexts.matching(title()).allElementsBoundByIndex
-            + app.navigationBars.buttons.matching(title()).allElementsBoundByIndex
-        return found.filter { $0.exists }.map { $0.frame.height }.max() ?? 0
+        let cap = chatCapsule(app)
+        guard let px = Pixels(XCUIScreen.main.screenshot().image, points: app.windows.firstMatch.frame.size) else { return 0 }
+        return glassSpan(px, midX: cap.midX, half: 3, midY: cap.midY)
     }
 
-    /// How many capsule-wide buttons the bars show on screen.
+    /// How many title capsules the bars show on screen, side by side.
     private func capsuleCount(_ app: XCUIApplication) -> Int {
         let screen = app.windows.firstMatch.frame
-        return app.navigationBars.buttons.allElementsBoundByIndex
-            .filter { $0.exists && $0.frame.width > 90 && screen.intersects($0.frame) && $0.isHittable }.count
+        var apart: [CGRect] = []
+        for f in chatTitles(app).map({ $0.frame }).sorted(by: { $0.width < $1.width })
+        where screen.intersects(f) && !apart.contains(where: { $0.intersects(f) }) {
+            apart.append(f)
+        }
+        return apart.count
     }
 
     /// How many of the bars' texts on screen read as the chat's title.
@@ -505,6 +529,11 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
     func testCapsuleReadsOverBlackPicturesInLight() throws { try readsOverPaper("black", dark: false) }
 
     private func readsOverPaper(_ paper: String, dark: Bool) throws {
+        // The phone in the other look than the one picked in the app: Back
+        // took its colour from the phone's.
+        let phone = XCUIDevice.shared.appearance
+        XCUIDevice.shared.appearance = dark ? .light : .dark
+        defer { XCUIDevice.shared.appearance = phone }
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-appearance", dark ? "dark" : "light"]
         app.launchEnvironment = ["ALMA_DEV_SCREEN": "herdr", "ALMA_DEV_NO_SAFE_MODE": "1", "ALMA_DEV_HERDR_OPEN": "p3",
@@ -538,19 +567,39 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
         }
         let box = cap.insetBy(dx: cap.height / 2, dy: 6)
         let glass = middle(box)
-        // The inks as drawn: the strongest few pixels of each line.
+        // The inks as drawn: the strongest few pixels of each line, and the
+        // side of the glass the title is on, light or dark: iOS 26's glass
+        // turns over with the picture, its words with it.
+        func contrast(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+        func ends(_ box: CGRect, _ share: Int) -> (dark: Double, light: Double) {
+            let lums = px.colors(in: box).map(Pixels.luminance).sorted()
+            return (lums[lums.count * share / 1000], lums[lums.count * (1000 - share) / 1000])
+        }
+        let back = Pixels.luminance(glass)
+        let titleEnds = ends(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.55), 30)
+        let lightInk = contrast(titleEnds.light, back) > contrast(titleEnds.dark, back)
         let lines: [(String, CGRect, Double)] = [
             ("title", CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.55), 4.5),
             ("meta", CGRect(x: box.minX, y: box.minY + box.height * 0.62, width: box.width, height: box.height * 0.38), 3),
         ]
         for (name, line, floor) in lines {
-            let lums = px.colors(in: line).map(Pixels.luminance).sorted()
-            let ink = dark ? lums[lums.count * 97 / 100] : lums[lums.count * 3 / 100]
-            let back = Pixels.luminance(glass)
-            let ratio = (max(ink, back) + 0.05) / (min(ink, back) + 0.05)
+            let found = ends(line, 30)
+            let ratio = contrast(lightInk ? found.light : found.dark, back)
             note("paper-\(paper) \(name): \(String(format: "%.2f", ratio)):1 on glass \(String(format: "%06x", glass))")
             XCTAssertGreaterThanOrEqual(ratio, floor, "the capsule's \(name) is lost over \(paper) pictures")
         }
+        // Back and More, at the bar's ends: before iOS 26 they stand on the
+        // bar itself, and lost their picture-bare symbols.
+        let buttons = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex.map { $0.frame }
+            .filter { !$0.intersects(cap) && window.width > $0.maxX }.sorted { $0.minX < $1.minX }
+        for (name, frame) in [("back", buttons.first), ("more", buttons.last)] {
+            let at = try XCTUnwrap(frame, "no \(name) button").insetBy(dx: 6, dy: 6)
+            let under = Pixels.luminance(middle(at)), found = ends(at, 10)
+            let ratio = max(contrast(found.light, under), contrast(found.dark, under))
+            note("paper-\(paper) \(name): \(String(format: "%.2f", ratio)):1 on \(String(format: "%06x", middle(at))) at \(at)")
+            XCTAssertGreaterThanOrEqual(ratio, 3, "the \(name) button is lost over \(paper) pictures")
+        }
+        guard #available(iOS 26, *) else { return }
         // The same glass as the back button's, in the same light.
         let circle = app.navigationBars.firstMatch.buttons.element(boundBy: 0).frame
         let beside = middle(circle.insetBy(dx: circle.width * 0.25, dy: circle.height * 0.25))
@@ -1014,7 +1063,7 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
 }
 
 /// A screenshot's pixels, drawn upright (as the UI was, turned or not).
-private struct Pixels {
+struct Pixels {
     let data: [UInt8]
     let width: Int
     let height: Int
