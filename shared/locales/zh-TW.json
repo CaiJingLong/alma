@@ -5397,7 +5397,8 @@
         "dockRestore": "還原",
         "hdUnavailable": "無法從這裡開啟這條對話的資料夾。",
         "hdMachineGone": "那台機器上已經沒有它了。",
-        "hdMachineFilesOnly": "{{machine}} 上的工作階段，這裡只能檢視它的檔案。",
+        "hdMachineFilesOnly": "{{machine}} 上的工作階段，這裡只能檢視檔案、變更和提交。",
+        "hdMachineGitOld": "請更新連線到 {{machine}} 的那台電腦上的 Alma，才能在這裡檢視提交。",
         "changeKind": {
             "code": "程式碼",
             "tests": "測試",

@@ -5377,7 +5377,8 @@
     "dockRestore": "Geri yükle",
     "hdUnavailable": "Bu sohbetin klasörü buradan açılamıyor.",
     "hdMachineGone": "O makinede artık orada değil.",
-    "hdMachineFilesOnly": "{{machine}} üzerindeki sohbet için yalnızca dosyaları burada gösterilebilir.",
+    "hdMachineFilesOnly": "{{machine}} üzerindeki sohbet için burada yalnızca dosyalar ve değişiklikler gösterilebilir.",
+    "hdMachineGitOld": "Commit'leri burada görmek için {{machine}} makinesine bağlanan bilgisayardaki Alma'yı güncelleyin.",
     "changeKind": {
       "code": "Kod",
       "tests": "Testler",

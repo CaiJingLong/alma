@@ -5376,7 +5376,8 @@
         "dockRestore": "Khôi phục",
         "hdUnavailable": "Không thể mở thư mục của cuộc trò chuyện này từ đây.",
         "hdMachineGone": "Mục này không còn trên máy đó nữa.",
-        "hdMachineFilesOnly": "Với cuộc trò chuyện trên {{machine}}, chỉ tệp của máy đó mới hiển thị được ở đây.",
+        "hdMachineFilesOnly": "Với cuộc trò chuyện trên {{machine}}, ở đây chỉ hiển thị được tệp và thay đổi.",
+        "hdMachineGitOld": "Hãy cập nhật Alma trên máy tính kết nối với {{machine}} để xem các commit ở đây.",
         "changeKind": {
             "code": "Mã",
             "tests": "Kiểm thử",

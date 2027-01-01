@@ -5403,7 +5403,8 @@
         "dockRestore": "还原",
         "hdUnavailable": "无法从这里打开这条对话的文件夹。",
         "hdMachineGone": "那台机器上已经没有它了。",
-        "hdMachineFilesOnly": "{{machine}} 上的会话，这里只能查看它的文件。",
+        "hdMachineFilesOnly": "{{machine}} 上的会话，这里只能查看文件、变更和提交。",
+        "hdMachineGitOld": "请更新连接 {{machine}} 的那台电脑上的 Alma，才能在这里查看提交。",
         "changeKind": {
             "code": "代码",
             "tests": "测试",

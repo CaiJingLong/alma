@@ -5412,7 +5412,8 @@
         "dockRestore": "Restore",
         "hdUnavailable": "This chat's folder can't be opened from here.",
         "hdMachineGone": "It's not there on that machine anymore.",
-        "hdMachineFilesOnly": "For a chat on {{machine}}, only its files can be shown here.",
+        "hdMachineFilesOnly": "For a chat on {{machine}}, only its files and changes can be shown here.",
+        "hdMachineGitOld": "Update Alma on the computer that connects to {{machine}} to see its commits here.",
         "changeKind": {
             "code": "Code",
             "tests": "Tests",

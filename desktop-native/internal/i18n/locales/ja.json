@@ -5352,7 +5352,8 @@
         "dockRestore": "元に戻す",
         "hdUnavailable": "このチャットのフォルダはここから開けません。",
         "hdMachineGone": "そのマシン上にはもうありません。",
-        "hdMachineFilesOnly": "{{machine}} で動いている会話は、ここではファイルのみ表示できます。",
+        "hdMachineFilesOnly": "{{machine}} で動いている会話は、ここではファイルと変更のみ表示できます。",
+        "hdMachineGitOld": "ここでコミットを見るには、{{machine}} に接続しているコンピューターの Alma を更新してください。",
         "changeKind": {
             "code": "コード",
             "tests": "テスト",

@@ -5410,7 +5410,8 @@
         "dockRestore": "복원",
         "hdUnavailable": "여기서는 이 채팅의 폴더를 열 수 없어요.",
         "hdMachineGone": "그 컴퓨터에 더 이상 없어요.",
-        "hdMachineFilesOnly": "{{machine}}에 있는 채팅은 여기서 파일만 볼 수 있어요.",
+        "hdMachineFilesOnly": "{{machine}}에 있는 채팅은 여기서 파일과 변경 사항만 볼 수 있어요.",
+        "hdMachineGitOld": "여기서 커밋을 보려면 {{machine}}에 연결하는 컴퓨터의 Alma를 업데이트하세요.",
         "changeKind": {
             "code": "코드",
             "tests": "테스트",

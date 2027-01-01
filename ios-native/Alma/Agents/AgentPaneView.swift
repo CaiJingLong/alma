@@ -609,7 +609,7 @@ extension AgentPaneView {
     /// leaves some out.
     private func shownApps(_ pane: HerdrPane) -> [AgentApp] {
         AgentApp.allCases.filter { a in
-            (!a.needsFolder || pane.cwd != nil) && (a != .desktop || app.hasScreen(on: computer)) && (a.feature.map(app.settings.shows) ?? true)
+            (!a.needsFolder || pane.cwd != nil) && (a != .terminal || machine(of: pane) == nil) && (a != .desktop || app.hasScreen(on: computer)) && (a.feature.map(app.settings.shows) ?? true)
         }
     }
 
@@ -654,7 +654,8 @@ extension AgentPaneView {
         Haptics.selection()
         guard let backend = app.backend(on: computer) else { return }
         dockTab = tab
-        dock = AgentDockModel(paneID: paneID, cwd: agentsHere?.snapshot.pane(paneID)?.cwd ?? lastPane?.cwd,
+        let pane = agentsHere?.snapshot.pane(paneID) ?? lastPane
+        dock = AgentDockModel(paneID: paneID, cwd: pane?.cwd, machine: pane.flatMap(machine(of:)),
                               backend: backend, chat: agentsHere?.chatModel(for: paneID))
     }
 
