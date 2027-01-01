@@ -7790,6 +7790,8 @@
     "handoff": {
       "menu": "Devret…",
       "title": "Devret",
+      "to": "Nereye",
+      "newChat": "Yeni sohbet",
       "agent": "Ajan",
       "computer": "Bilgisayar",
       "thisComputer": "Bu bilgisayar",

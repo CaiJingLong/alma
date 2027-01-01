@@ -7819,6 +7819,8 @@
         "handoff": {
             "menu": "交接…",
             "title": "交接",
+            "to": "交给",
+            "newChat": "新对话",
             "agent": "智能体",
             "computer": "电脑",
             "thisComputer": "这台电脑",

@@ -7751,6 +7751,8 @@
         "handoff": {
             "menu": "交接…",
             "title": "交接",
+            "to": "交給",
+            "newChat": "新對話",
             "agent": "代理程式",
             "computer": "電腦",
             "thisComputer": "這台電腦",

@@ -7843,6 +7843,8 @@
         "handoff": {
             "menu": "Hand off…",
             "title": "Hand off",
+            "to": "To",
+            "newChat": "New chat",
             "agent": "Agent",
             "computer": "Computer",
             "thisComputer": "This computer",

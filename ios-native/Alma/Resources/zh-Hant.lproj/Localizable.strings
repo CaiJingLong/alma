@@ -1774,6 +1774,7 @@
 "lead.handoff.menu" = "交接…";
 "lead.handoff.go" = "交接";
 "lead.handoff.unavailable" = "這裡無法交接";
+"lead.handoff.to" = "交給";
 "lead.handoff.agent" = "Agent";
 "lead.handoff.computer" = "電腦";
 "lead.handoff.note" = "給下一個 Agent 的備註";

@@ -1870,7 +1870,7 @@ Usage:
       [--nudge-after MIN] [--max-nudges N]   Check on it after MIN minutes still (default 30, at least 5), at most N times (0: never)
 
   alma lead start|spawn|wait|send    Lead: this conversation directs threads (Alma chats, coding agents, other computers). See: alma lead help
-  alma lead handoff --to AGENT [--model M] [--effort E]   Continue this conversation in another agent or on another computer
+  alma lead handoff --to AGENT [--model M] [--effort E]   Continue this conversation in another agent or on another computer (--to back: where it came from)
   alma legion init|status|deploy|debrief   Legion: a standing roster of agents with ranks, squads per project; deploy one on a task. See: alma legion help
   alma swarm add <name> --brief B      Swarm (inside a herdr chat): add a worker agent in its own chat; the first add makes you the coordinator. See: alma swarm help
   alma swarm post|read|wait|status     Talk on the swarm's board (@name wakes a member), read it, wait for a post, list members
@@ -8482,7 +8482,9 @@ Without --squad: the squad of the project this folder is in.`;
   attach <ref>                                    an existing conversation joins this lead
   archive <thread> | unarchive <thread>
   handoff [--to alma|claude|codex|pi|omp|amp|opencode|devin|hermes|agy|grok|codebuddy|dim] [--computer NAME] [--workspace WS] [--cwd DIR] [--new-workspace] [--model M] [--effort E] ["<note>"]
-                                                  continue this conversation in another agent
+                                                  continue this conversation in another agent: it gets the last messages word for word
+  handoff --to back|<ref> ["<note>"]              hand the work back to the conversation it came from (or last went to),
+                                                  with what was said here since
   all                                             every lead
 <thread> is its number (2, or "#2" in quotes: a shell drops a bare #2), or a ref: alma:<threadId>, herdr:<pane>, herdr:<computerId>/<pane>.
 --lead <ref> names the lead when this is not run in it.`;
@@ -8709,6 +8711,20 @@ Without --squad: the squad of the project this folder is in.`;
             const model = flag('--model');
             const effort = flag('--effort') ?? flag('--reasoning-effort');
             const note = bodyText() ?? rest.join(' ');
+            if (agent === 'back' || /^(alma|herdr):/.test(agent)) {
+                let ref = agent;
+                if (agent === 'back') {
+                    const { back } = await call('GET', `/api/lead/targets?ref=${encodeURIComponent(from)}`);
+                    if (!back?.length) {
+                        console.error('Error: this conversation was not handed off from or to one that is still open.');
+                        process.exit(1);
+                    }
+                    ref = back[0].ref;
+                }
+                const o = await call('POST', '/api/lead/handoff', { from, to: { ref }, note });
+                console.log(`Handed back to ${label(o.target)}: ${o.target.title} (${o.target.ref})`);
+                return;
+            }
             const placed = await leadAutoComputer(computer, workspace, cwd, 'alma lead handoff');
             const o = await call('POST', '/api/lead/handoff', {
                 from,

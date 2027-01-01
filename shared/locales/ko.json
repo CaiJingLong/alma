@@ -7841,6 +7841,8 @@
         "handoff": {
             "menu": "다른 에이전트로 넘기기…",
             "title": "다른 에이전트로 넘기기",
+            "to": "넘길 곳",
+            "newChat": "새 채팅",
             "agent": "에이전트",
             "computer": "컴퓨터",
             "thisComputer": "이 컴퓨터",

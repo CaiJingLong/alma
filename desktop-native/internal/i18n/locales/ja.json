@@ -7796,6 +7796,8 @@
         "handoff": {
             "menu": "引き継ぐ…",
             "title": "引き継ぎ",
+            "to": "引き継ぎ先",
+            "newChat": "新しいチャット",
             "agent": "エージェント",
             "computer": "コンピュータ",
             "thisComputer": "このコンピュータ",

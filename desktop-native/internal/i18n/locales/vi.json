@@ -7757,6 +7757,8 @@
         "handoff": {
             "menu": "Bàn giao…",
             "title": "Bàn giao",
+            "to": "Đến",
+            "newChat": "Cuộc trò chuyện mới",
             "agent": "Tác nhân",
             "computer": "Máy tính",
             "thisComputer": "Máy tính này",
