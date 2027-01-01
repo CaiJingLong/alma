@@ -2492,7 +2492,11 @@
 "Add It Again" = "다시 추가";
 "Reload the extension once" = "확장 프로그램을 한 번 새로 고치세요";
 "Press the reload button on Alma's card. After that it updates by itself." = "Alma 카드의 새로 고침 버튼을 누르세요. 그다음부터는 자동으로 업데이트돼요.";
-"Open this chat in Alma on your computer: the steps and the folder are there." = "컴퓨터의 Alma에서 이 채팅을 여세요. 단계와 폴더가 거기에 있어요.";
+"Open this chat in Alma on your computer and add it there." = "컴퓨터의 Alma에서 이 채팅을 열고 거기에서 추가하세요.";
+"Add to %@" = "%@에 추가";
+"Add by Hand" = "직접 추가";
+"Web Store" = "웹 스토어";
+"Add Alma Browser on the page that opened on your computer" = "컴퓨터에 열린 페이지에서 Alma Browser를 추가하세요";
 "Coding agents" = "코딩 에이전트";
 "Not installed" = "설치되지 않음";
 "Update" = "업데이트";
