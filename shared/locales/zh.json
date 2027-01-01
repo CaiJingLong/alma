@@ -3783,7 +3783,6 @@
             "msgJoinedGroup": "机器人已加入群聊",
             "msgLeftGroup": "机器人已退出群聊",
             "errPickMember": "请至少选择一个机器人成员",
-            "msgDeletedRoom": "已删除房间",
             "avatar": "头像",
             "avatarFace": "几何",
             "avatarEmoji": "表情符号",
@@ -8239,6 +8238,9 @@
             "pause": "暂停",
             "pausedByUser": "已被用户暂停",
             "pausedReason": "已暂停：{{reason}}",
+            "rename": "重命名房间",
+            "delete": "删除房间",
+            "deleteDesc": "机器人不再在里面工作。这段对话和其中的消息仍保留在你的对话列表里。",
             "hideGoal": "隐藏目标",
             "showGoal": "显示目标"
         },

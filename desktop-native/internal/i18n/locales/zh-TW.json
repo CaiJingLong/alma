@@ -3777,7 +3777,6 @@
             "msgJoinedGroup": "機器人已加入群聊",
             "msgLeftGroup": "機器人已退出群聊",
             "errPickMember": "請至少選擇一個機器人成員",
-            "msgDeletedRoom": "已刪除房間",
             "avatar": "頭像",
             "avatarFace": "幾何",
             "avatarEmoji": "表情符號",
@@ -8155,6 +8154,9 @@
             "pause": "暫停",
             "pausedByUser": "已被使用者暫停",
             "pausedReason": "已暫停：{{reason}}",
+            "rename": "重新命名房間",
+            "delete": "刪除房間",
+            "deleteDesc": "機器人不再在裡面工作。這段對話和其中的訊息仍保留在你的對話清單裡。",
             "hideGoal": "隱藏目標",
             "showGoal": "顯示目標"
         },

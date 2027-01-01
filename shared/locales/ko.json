@@ -3783,7 +3783,6 @@
             "msgJoinedGroup": "봇이 그룹 채팅에 참여했어요",
             "msgLeftGroup": "봇이 그룹 채팅에서 나갔어요",
             "errPickMember": "봇 멤버를 하나 이상 선택하세요",
-            "msgDeletedRoom": "룸을 삭제했어요",
             "avatar": "아바타",
             "avatarFace": "도형",
             "avatarEmoji": "이모지",
@@ -8261,6 +8260,9 @@
             "pause": "일시 중지",
             "pausedByUser": "사용자가 일시 중지함",
             "pausedReason": "일시 중지됨: {{reason}}",
+            "rename": "룸 이름 변경",
+            "delete": "룸 삭제",
+            "deleteDesc": "봇이 이 룸에서 더 이상 작업하지 않아요. 채팅과 메시지는 채팅 목록에 남아요.",
             "hideGoal": "Goal 숨기기",
             "showGoal": "Goal 표시"
         },

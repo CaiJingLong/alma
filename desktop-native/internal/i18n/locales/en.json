@@ -3785,7 +3785,6 @@
             "msgJoinedGroup": "Bot joined group chat",
             "msgLeftGroup": "Bot left group chat",
             "errPickMember": "Pick at least one bot member",
-            "msgDeletedRoom": "Deleted room",
             "avatar": "Avatar",
             "avatarFace": "Geometric",
             "avatarEmoji": "Emoji",
@@ -8263,6 +8262,9 @@
             "pause": "Pause",
             "pausedByUser": "Paused by user",
             "pausedReason": "Paused: {{reason}}",
+            "rename": "Rename room",
+            "delete": "Delete room",
+            "deleteDesc": "The bots stop working in it. The chat and its messages stay in your chat list.",
             "hideGoal": "Hide Goal",
             "showGoal": "Show Goal"
         },

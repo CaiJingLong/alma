@@ -3770,7 +3770,6 @@
             "msgJoinedGroup": "Bot đã tham gia trò chuyện nhóm",
             "msgLeftGroup": "Bot đã rời trò chuyện nhóm",
             "errPickMember": "Chọn ít nhất một bot thành viên",
-            "msgDeletedRoom": "Đã xoá phòng",
             "avatar": "Ảnh đại diện",
             "avatarFace": "Hình học",
             "avatarEmoji": "Emoji",
@@ -8161,6 +8160,9 @@
             "pause": "Tạm dừng",
             "pausedByUser": "Tạm dừng bởi người dùng",
             "pausedReason": "Tạm dừng: {{reason}}",
+            "rename": "Đổi tên phòng",
+            "delete": "Xoá phòng",
+            "deleteDesc": "Các bot ngừng làm việc trong phòng này. Cuộc trò chuyện và tin nhắn vẫn ở lại trong danh sách của bạn.",
             "hideGoal": "Ẩn mục tiêu",
             "showGoal": "Hiện mục tiêu"
         },

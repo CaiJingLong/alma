@@ -3766,7 +3766,6 @@
       "msgJoinedGroup": "Bot grup sohbetine katıldı",
       "msgLeftGroup": "Bot grubu terk etti",
       "errPickMember": "En az bir bot üyesi seçin",
-      "msgDeletedRoom": "Oda silindi",
       "avatar": "Avatar",
       "avatarFace": "Geometrik",
       "avatarEmoji": "Emoji",
@@ -8207,6 +8206,9 @@
       "pause": "Duraklat",
       "pausedByUser": "Kullanıcı tarafından duraklatıldı",
       "pausedReason": "Duraklatıldı: {{reason}}",
+      "rename": "Odayı yeniden adlandır",
+      "delete": "Odayı sil",
+      "deleteDesc": "Botlar bu odada çalışmayı bırakır. Sohbet ve mesajları sohbet listenizde kalır.",
       "hideGoal": "Hedefi gizle",
       "showGoal": "Hedefi göster"
     },
