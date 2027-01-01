@@ -189,6 +189,14 @@ extension View {
         return AnyView(safeAreaInset(edge: .top, spacing: 0, content: band))
     }
 
+    /// What scrolls up behind the top chrome sinks toward the page's colour
+    /// there, so the standard glass over it keeps its words readable
+    /// (`TopVeil`). Inside the page's bars: it runs from the top of the
+    /// window to just past the header's bottom edge.
+    func topVeil(_ page: Color, on: Bool = true) -> some View {
+        overlay { if on { TopVeil(page: page) } }
+    }
+
     /// The composer pinned under a scroll view: rows fade out as they pass
     /// behind it, the way they do under the top bar, rather than showing
     /// through the glass and crowding what is being typed or dictated.
@@ -619,6 +627,46 @@ private struct BottomGlassFade: View {
         .ignoresSafeArea(edges: [.bottom, .horizontal])
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Between the rows and the top chrome's glass: the page's colour, part
+/// strength. Standard glass takes the brightness of what is behind it, so a
+/// white picture under the bar in dark made the title's glass as pale as its
+/// words (postmortem/829); the system's edge effect blurs the rows there
+/// but hardly dims them. Dimming what the glass stands on, rather than
+/// tinting the glass, leaves the capsule and the circles beside it the same
+/// system glass. Over the bare page it is the page on the page: not there.
+private struct TopVeil: View {
+    let page: Color
+    static let strength = 0.7
+    /// Where it lets go: eased, from just above the header's bottom edge to
+    /// just below it, clear of the first row at rest.
+    static let lead: CGFloat = 12
+    static let run: CGFloat = 18
+
+    var body: some View {
+        // Before 26.1 the bar and the capsule are materials, dense enough.
+        if #available(iOS 26.1, *) {
+            GeometryReader { g in
+                let edge = g.safeAreaInsets
+                VStack(spacing: 0) {
+                    page.opacity(Self.strength)
+                        .frame(height: max(0, edge.top - Self.lead))
+                    LinearGradient(stops: (0...6).map { i in
+                        let t = Double(i) / 6
+                        return .init(color: page.opacity(Self.strength * (1 - t * t * (3 - 2 * t))), location: t)
+                    }, startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.run)
+                }
+                // Sideways too: a Duo's rail or a sensor housing insets the
+                // page, and stopping there left a seam.
+                .frame(width: g.size.width + edge.leading + edge.trailing)
+                .offset(x: -edge.leading, y: -edge.top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

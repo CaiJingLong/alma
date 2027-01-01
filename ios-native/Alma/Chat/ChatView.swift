@@ -961,6 +961,8 @@ struct ChatView: View {
         .threadExport(export)
         .legion(legion, context: personalChat ? nil : LegionContext.alma(model.threadId), sheetShown: $legionShown)
         .cut()
+        // Alma's own conversation has her at the top, no title on glass.
+        .topVeil(Theme.Personal.page, on: !personalChat)
         .bottomBand(page: Theme.Personal.page) {
             VStack(spacing: 8) {
                 // The squad this chat is in, over the composer; it says

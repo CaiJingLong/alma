@@ -205,6 +205,7 @@ struct AgentPaneView: View {
                 switch current {
                 case .chat:
                     AgentChatView(agents: agents, pane: pane, lead: lead, rail: rail, findRequest: findRequest, fileQuote: $fileQuote, sideBack: $sideBack) { withAnimation(Motion.snappy) { mode = .screen } }
+                        .topVeil(Theme.Surface.background)
                         .id(pane.id).transition(.opacity)
                         // A tapped link opens in the phone's browser; the
                         // message's long-press menu can open it on the

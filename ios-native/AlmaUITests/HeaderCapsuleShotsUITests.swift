@@ -274,16 +274,19 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
     /// still goes back.
     func testHerdrHeaderInPageOverHome() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        // The stand-in Mac sends no settings, and a simulator that never saw
+        // herdr keeps its tab away until they are in.
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-phone.use", "both"]
         app.launchEnvironment = ["ALMA_DEV_SCREEN": "threads", "ALMA_DEV_NO_SAFE_MODE": "1", "ALMA_DEV_THREADS_PERSONAL": "1",
                                  "ALMA_DEV_THREADS_HERDR": "1"]
         app.launch()
         let chats = app.buttons.matching(NSPredicate(format: "label IN {'Chats and search', '对话和搜索'}")).firstMatch
         XCTAssertTrue(chats.waitForExistence(timeout: 15), "no Chats button on Alma's home")
         chats.tap()
-        let agentsButton = app.buttons.matching(NSPredicate(format: "label IN {'Agents', '智能体', 'Agent'}")).firstMatch
-        XCTAssertTrue(agentsButton.waitForExistence(timeout: 10), "no Agents button on the list")
-        agentsButton.tap()
+        // herdr is a tab under the list; its button left the list's header.
+        let herdrTab = app.tabBars.buttons["herdr"].firstMatch
+        XCTAssertTrue(herdrTab.waitForExistence(timeout: 10), "no herdr tab under the list")
+        herdrTab.tap()
         sleep(3)
         let window = app.windows.firstMatch
         let screen = window.frame
@@ -339,10 +342,10 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
         _ = line("list-again")
         XCTAssertTrue(more.exists, "back on the list: no More circle")
         backButton()?.tap()
-        XCTAssertTrue(agentsButton.waitForExistence(timeout: 5), "Back didn't return to the chats list")
+        XCTAssertTrue(chats.waitForExistence(timeout: 5), "Back didn't return to Alma's home")
         sleep(1)
-        XCTAssertTrue(agentsButton.isHittable, "Back didn't return to the chats list")
-        shot("herdr-in-page-back-to-chats")
+        XCTAssertTrue(chats.isHittable, "Back didn't return to Alma's home")
+        shot("herdr-in-page-back-home")
     }
 
     /// The list over Alma's home titled with a computer's name, the road's
@@ -494,9 +497,10 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
     }
 
     /// White pictures scrolled under the capsule in dark, black ones in
-    /// light: its words keep enough contrast with the glass. The bare glass
-    /// took the picture's brightness, and the grey line under the name
-    /// went (1.15:1 on an iPhone Duo). Runs without DESIGN_SHOTS_DIR.
+    /// light: its words keep enough contrast with the glass, and the glass
+    /// is still the bar's own: as bright as the circle's beside it, taking
+    /// on what is behind it (a tint held it at one colour; postmortem/829).
+    /// Runs without DESIGN_SHOTS_DIR.
     func testCapsuleReadsOverWhitePicturesInDark() throws { try readsOverPaper("white", dark: true) }
     func testCapsuleReadsOverBlackPicturesInLight() throws { try readsOverPaper("black", dark: false) }
 
@@ -528,26 +532,31 @@ final class HeaderCapsuleShotsUITests: XCTestCase {
 
         // The words cover well under half of the glass, so its middle value
         // is the glass itself.
-        let box = cap.insetBy(dx: cap.height / 2, dy: 6)
-        var glass: [Double] = []
-        for y in stride(from: box.minY, to: box.maxY, by: 1) {
-            for x in stride(from: box.minX, to: box.maxX, by: 1) {
-                glass.append(px.luminance(Int(x * px.scale), Int(y * px.scale)))
-            }
+        func middle(_ box: CGRect) -> UInt32 {
+            let all = px.colors(in: box).sorted { Pixels.luminance($0) < Pixels.luminance($1) }
+            return all[all.count / 2]
         }
-        glass.sort()
-        let back = glass[glass.count / 2]
-        // The words' own colours (Theme.swift: foreground, control).
-        let words: [(String, UInt32, Double)] = [
-            ("title", dark ? 0xededf1 : 0x1c1c21, 4.5),
-            ("meta", dark ? 0xa1a1aa : 0x63636b, 3),
+        let box = cap.insetBy(dx: cap.height / 2, dy: 6)
+        let glass = middle(box)
+        // The inks as drawn: the strongest few pixels of each line.
+        let lines: [(String, CGRect, Double)] = [
+            ("title", CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.55), 4.5),
+            ("meta", CGRect(x: box.minX, y: box.minY + box.height * 0.62, width: box.width, height: box.height * 0.38), 3),
         ]
-        for (name, hex, floor) in words {
-            let ink = Pixels.luminance(hex)
+        for (name, line, floor) in lines {
+            let lums = px.colors(in: line).map(Pixels.luminance).sorted()
+            let ink = dark ? lums[lums.count * 97 / 100] : lums[lums.count * 3 / 100]
+            let back = Pixels.luminance(glass)
             let ratio = (max(ink, back) + 0.05) / (min(ink, back) + 0.05)
-            note("paper-\(paper) \(name): \(String(format: "%.2f", ratio)):1 on glass of luminance \(String(format: "%.3f", back))")
+            note("paper-\(paper) \(name): \(String(format: "%.2f", ratio)):1 on glass \(String(format: "%06x", glass))")
             XCTAssertGreaterThanOrEqual(ratio, floor, "the capsule's \(name) is lost over \(paper) pictures")
         }
+        // The same glass as the back button's, in the same light.
+        let circle = app.navigationBars.firstMatch.buttons.element(boundBy: 0).frame
+        let beside = middle(circle.insetBy(dx: circle.width * 0.25, dy: circle.height * 0.25))
+        let gap = Int(glass >> 8 & 0xff) - Int(beside >> 8 & 0xff)
+        note("paper-\(paper) glass \(String(format: "%06x", glass)) circle \(String(format: "%06x", beside)): rim at \(gap)")
+        XCTAssertLessThanOrEqual(abs(gap), 16, "the capsule's glass isn't the circles'")
     }
 
     func testHerdrHeader() throws {
@@ -1033,13 +1042,20 @@ private struct Pixels {
         return 0.299 * Double(data[i]) + 0.587 * Double(data[i + 1]) + 0.114 * Double(data[i + 2])
     }
 
-    /// WCAG relative luminance, 0...1.
-    func luminance(_ x: Int, _ y: Int) -> Double {
-        let x = min(max(0, x), width - 1), y = min(max(0, y), height - 1)
-        let i = (y * width + x) * 4
-        return Self.luminance(UInt32(data[i]) << 16 | UInt32(data[i + 1]) << 8 | UInt32(data[i + 2]))
+    /// Every pixel in `box` (points), as 0xrrggbb.
+    func colors(in box: CGRect) -> [UInt32] {
+        let x0 = Int(box.minX * scale), y0 = Int(box.minY * scale)
+        var out: [UInt32] = []
+        for y in y0..<(y0 + Int(box.height * scale)) where y >= 0 && y < height {
+            for x in x0..<(x0 + Int(box.width * scale)) where x >= 0 && x < width {
+                let i = (y * width + x) * 4
+                out.append(UInt32(data[i]) << 16 | UInt32(data[i + 1]) << 8 | UInt32(data[i + 2]))
+            }
+        }
+        return out
     }
 
+    /// WCAG relative luminance, 0...1.
     static func luminance(_ hex: UInt32) -> Double {
         func linear(_ byte: UInt32) -> Double {
             let v = Double(byte & 0xff) / 255
