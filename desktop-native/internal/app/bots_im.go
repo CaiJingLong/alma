@@ -804,6 +804,7 @@ func (a *App) botIMMarkdownText(c *ui.Context, p *theme.Palette, key, text strin
 		msgCopyOptions(&m.o, &s.prose)
 		m.o.LinkIcon, m.o.LinkLabel, m.o.InlineEmoji = s.prose.LinkIcon, s.prose.LinkLabel, msgInlineEmoji
 		m.o.Reveal = nil // a bubble lands whole
+		m.o.OnLinkClick = a.almaLinkClick(s.prose.OnLinkClick)
 		th := *s.prose.Theme
 		size := a.botIMSize()
 		k := th.FontSize / size
