@@ -5,7 +5,7 @@ package app
 // another computer was a link by its looks alone, read as a file of the
 // chat's folder: an agent that kept Cast.dmg in a folder of its own and wrote
 // `Cast.dmg` got a link that could only say "File not found"
-// (postmortem/907). Now that computer is asked, as for the Outputs panel
+// (postmortem/909). Now that computer is asked, as for the Outputs panel
 // (out_there.go), and a name it says it has no file for is code again. Until
 // it answers, or when it can't be asked, a name stays a link: most are there,
 // so the fewest change under the reader.
