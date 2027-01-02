@@ -179,8 +179,8 @@ type settingsTab struct {
 // name, empty where the Electron build hardcodes it.
 var settingsTabs = []settingsTab{
 	{"general", "settings.general.title", "General", snCog},
-	{"providers", "settings.providers.title", "Providers", snBot},
-	{"agents", "settings.agents.title", "Agents", snGitBranch},
+	{"providers", "settings.providers.title", "Providers", snCloud},
+	{"agents", "settings.agents.title", "Agents", snBot},
 	{"channels", "settings.channels.title", "Channels", snRadio},
 	{"workspace", "workspace.title", "Projects", snFolderOpen},
 	{"git", "settings.git.title", "Git", snGitCommit},
@@ -211,7 +211,7 @@ var settingsTabs = []settingsTab{
 	{"secrets", "settings.secrets.title", "Secrets", snKeyRound},
 	{"data", "settings.data.title", "Data", snHardDrive},
 	{"personal", "settings.personal.title", "Personal agent", d6UserRoundCheck}, // d6_settings.go
-	{"bots", "settings.bots.title", "Bots & rooms", snBot},                      // settings_bots.go
+	{"bots", "settings.bots.title", "Bots & rooms", snMessagesSquare},           // settings_bots.go
 	{"permissions", "settings.permissions.title", "Permissions", snShield},
 	{"usage", "settings.usage.title", "Usage", snChartColumn},
 	{"about", "settings.about.title", "About", snInfo},

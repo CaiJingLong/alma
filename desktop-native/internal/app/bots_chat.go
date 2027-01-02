@@ -412,6 +412,9 @@ func (a *App) sbBotsHeader(c *ui.Context, p *theme.Palette, key, title string, m
 	return open
 }
 
+// sbBotsRowGap is the gap between what stands in such a row.
+const sbBotsRowGap = 7
+
 // sbBotsRow is a bot's or a room's row under its header, laid out as a
 // chat under its project: inset past the guide rule, 28 tall, the open
 // one in a chat's selected look, so their capsules share one left edge
@@ -420,7 +423,7 @@ func (a *App) sbBotsRow(c *ui.Context, p *theme.Palette, key, label string, acti
 	var row ui.Element
 	ui.Box(c.Key(key+"-box")).Padding(0, 0, 1, sbHeadInset()).Children(func() {
 		sbHeadRule(c, p, 0)
-		row = ui.ButtonBase(c.Key(key)).FillWidth().Height(28).PaddingStart(sbNavSubPad).PaddingEnd(sbHeadEnd).Gap(7).AlignItems(ui.Center).Radius(mgNavSubRadius).Label(label)
+		row = ui.ButtonBase(c.Key(key)).FillWidth().Height(28).PaddingStart(sbNavSubPad).PaddingEnd(sbHeadEnd).Gap(sbBotsRowGap).AlignItems(ui.Center).Radius(mgNavSubRadius).Label(label)
 		// The list's sliding pill lives in the projects' track, which
 		// this row is outside of: the open one is filled as the pill
 		// fills a chat under its project (projGlide's wash).
