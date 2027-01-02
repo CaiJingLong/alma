@@ -94,6 +94,9 @@ type hdcPaneSt struct {
 	// sentFiles: the files `alma send` gave the user (hdc_filecards.go), so a
 	// reply naming one again adds no second card.
 	sentFiles map[string]bool
+	// farTexts: the replies of a chat on another computer, with links only
+	// for the files it has (hdc_farlinks.go).
+	farTexts map[hdcReplyLinkKey]*hdcFarText
 	// pendingCalls: the chat's tool calls still waiting (herdr.PendingCalls),
 	// set by the chat view while a question is up; the prompt banner's
 	// reads, off the UI thread, put the question in their words.

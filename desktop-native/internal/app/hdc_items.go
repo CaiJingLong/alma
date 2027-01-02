@@ -956,7 +956,7 @@ func (a *App) hdcAssistant(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, id, t
 		shown := text
 		if ps.sel != nil {
 			if ps.sel.Remote || ps.sel.Machine != "" {
-				shown = hdcRemoteReplyLinked(text)
+				shown = a.hdcFarReplyLinked(ps, text, live) // hdc_farlinks.go
 			} else {
 				shown = hdcReplyLinkedIn(text, a.hdcLinkDirs(ps.sel), hdcHome()) // hdc_filelinks.go; a lead's threads' folders too (lead_filelinks.go)
 			}
