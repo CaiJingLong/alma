@@ -225,6 +225,11 @@
         "sendAfterUpload": "上傳完成後傳送",
         "uploadFailedRetry": "上傳失敗 · 重試",
         "retryUpload": "重新上傳",
+        "attachFailedToast": "{{name}} 沒能加入，請再試一次。",
+        "attachTooLarge": "{{name}} 超過了 {{size}} 的上限。",
+        "attachUpdateOther": "{{name}} 超過了 50 MB。更新 {{host}} 上的 Alma 後，就能傳送更大的檔案。",
+        "theOtherComputer": "另一台電腦",
+        "pasteImageUnreadable": "讀不出剪貼簿裡的圖片。請先存成檔案再加入。",
         "uploadFailedToast": "{{name}} 上傳失敗，點選它重試。",
         "uploadFailedBlocks": "有一張圖片沒有上傳成功，請重試或移除後再傳送。",
         "find": {
@@ -327,6 +332,7 @@
             "emptyHint": "暫存是空的。輸入框裡有內容時按 {{key}} 即可暫存。"
         },
         "continueTurnMessage": "繼續",
+        "replyInterrupted": "回覆已中斷",
         "responseInterrupted": "回覆已中斷，以上內容可能不完整。可以繼續提問。",
         "enterToContinue": "按 Enter 繼續，或輸入新訊息",
         "loadSlow": "對話仍在載入…",
@@ -2106,6 +2112,7 @@
                 "connectedNow": "已連線",
                 "lastSeen": "最近連線 {{when}}",
                 "justNow": "剛剛",
+                "rename": "重新命名手機",
                 "remove": "移除手機",
                 "removeTitle": "移除「{{name}}」？",
                 "removeDescription": "這台手機將無法再存取這台電腦，也不會再收到它的通知。如需再次使用，請重新掃描本頁的配對碼。",
@@ -5425,8 +5432,6 @@
         },
         "resizeColumn": "拖曳調整寬度，雙擊恢復自動寬度",
         "railPin": "固定工具列",
-        "dockPin": "固定在這個對話裡",
-        "dockUnpin": "取消固定",
         "railUnpin": "自動隱藏工具列",
         "railShow": "顯示工具列",
         "showExplorer": "顯示檔案樹",
@@ -6816,6 +6821,8 @@
                 "unsupported": "暫不支援這台電腦",
                 "needs": "缺少安裝所需的元件",
                 "needsHint": "展開詳情檢視缺少什麼，或者報告給我們，我們來幫你。",
+                "admin": "Herdr Core 正以系統管理員身分執行",
+                "adminHint": "以系統管理員身分開啟終端機，執行「hc server stop」，然後重試。",
                 "failed": "出了點問題",
                 "failedHint": "請重試，或者帶上詳情報告給我們，我們來幫你。"
             }
@@ -7751,6 +7758,8 @@
         "handoff": {
             "menu": "交接…",
             "title": "交接",
+            "to": "交給",
+            "newChat": "新對話",
             "agent": "代理程式",
             "computer": "電腦",
             "thisComputer": "這台電腦",

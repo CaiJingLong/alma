@@ -117,6 +117,7 @@ func (s *Server) herdrGoRuntime(o herdr.RuntimeOptions) *herdr.Runtime {
 	hub.ChromeOpen = s.herdrChromeOpen
 	rt := herdr.NewRuntime(o)
 	s.herdrAgentSetup(rt) // G148: the agents a first setup installs
+	rt.Hub.Join(s.chromePaneOver)
 	// Node's herdr routes are off: what the transcript reader would have
 	// left to Node (a lone surrogate, a value of an unexpected type) is
 	// read here.

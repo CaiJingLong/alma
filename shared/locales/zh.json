@@ -227,6 +227,11 @@
         "sendAfterUpload": "上传完成后发送",
         "uploadFailedRetry": "上传失败 · 重试",
         "retryUpload": "重新上传",
+        "attachFailedToast": "{{name}} 没能添加，请再试一次。",
+        "attachTooLarge": "{{name}} 超过了 {{size}} 的上限。",
+        "attachUpdateOther": "{{name}} 超过了 50 MB。把 {{host}} 上的 Alma 更新后，就能发送更大的文件。",
+        "theOtherComputer": "另一台电脑",
+        "pasteImageUnreadable": "读不出剪贴板里的图片。请把它存成文件再添加。",
         "uploadFailedToast": "{{name}} 上传失败，点击它重试。",
         "uploadFailedBlocks": "有一张图片没有上传成功，请重试或移除后再发送。",
         "find": {
@@ -351,6 +356,7 @@
             "cancelQuote": "移除引用",
             "notePlaceholder": "回复这一段…"
         },
+        "replyInterrupted": "回复已中断",
         "responseInterrupted": "回复已中断，以上内容可能不完整。可以继续提问。",
         "workedFor": "耗时 {{duration}}",
         "backgroundAgentsRunning": "后台 {{count}} 个 agent 运行中 · 完成后自动继续",
@@ -2112,6 +2118,7 @@
                 "connectedNow": "已连接",
                 "lastSeen": "最近连接 {{when}}",
                 "justNow": "刚刚",
+                "rename": "重命名手机",
                 "remove": "移除手机",
                 "removeTitle": "移除「{{name}}」？",
                 "removeDescription": "这台手机将无法再访问这台电脑，也不会再收到它的通知。如需再次使用，请重新扫描本页的配对码。",
@@ -5431,8 +5438,6 @@
         },
         "resizeColumn": "拖动调整宽度，双击恢复自动宽度",
         "railPin": "固定工具栏",
-        "dockPin": "固定在这个对话里",
-        "dockUnpin": "取消固定",
         "railUnpin": "自动隐藏工具栏",
         "railShow": "显示工具栏",
         "showExplorer": "显示文件树",
@@ -6876,6 +6881,8 @@
                 "unsupported": "暂不支持这台电脑",
                 "needs": "缺少安装所需的组件",
                 "needsHint": "展开详情查看缺少什么，或者报告给我们，我们来帮你。",
+                "admin": "Herdr Core 正以管理员身份运行",
+                "adminHint": "以管理员身份打开终端，运行“hc server stop”，然后重试。",
                 "failed": "出了点问题",
                 "failedHint": "请重试，或者带上详情报告给我们，我们来帮你。"
             }
@@ -7819,6 +7826,8 @@
         "handoff": {
             "menu": "交接…",
             "title": "交接",
+            "to": "交给",
+            "newChat": "新对话",
             "agent": "智能体",
             "computer": "电脑",
             "thisComputer": "这台电脑",

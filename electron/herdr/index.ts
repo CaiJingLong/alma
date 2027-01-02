@@ -44,6 +44,7 @@ import type { GitPrefs } from '../gitPrefs';
 import { GitRepoCache, HerdrWorktreeSettings, makeWorktree, normalizeBase, WorktreeError } from './worktree';
 import { macDisplayName } from '../mobile-identity';
 import { sysInfo } from '../legion/sysinfo';
+import { loginShell } from '../user-shell';
 import { listAgentCommands, listClaudeAgents, listCodexSkills, wslCommandRoots } from './commands';
 import { agentLaunch, effortLaunchArgs, warmAgentModels } from './agent-models';
 import { HERDR_AGENT_KINDS, forgetInstalledAgents, installedAgentKinds, installedAgentKindsInWsl, wslDistroOfWorkspace } from './installed-agents';
@@ -536,7 +537,7 @@ function readLoginShellEnv(): void {
     const script = names.map(n => `printf '%s=%s\\n' ${n} "$${n}"`).join('; ');
     // detached: no controlling terminal, so an interactive shell isn't stopped (SIGTTOU) when Alma was started in one.
     execFile(
-        process.env.SHELL || '/bin/zsh',
+        process.env.SHELL || loginShell(),
         ['-ilc', `echo __ALMA_ENV__; ${script}`],
         { timeout: 15_000, killSignal: 'SIGKILL', detached: true },
         (err, stdout) => {

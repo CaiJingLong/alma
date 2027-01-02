@@ -225,6 +225,11 @@
     "sendAfterUpload": "Yükleme bittiğinde Gönder",
     "uploadFailedRetry": "Yükleme başarısız · Tekrar",
     "retryUpload": "Yüklemeyi Tekrar Dene",
+    "attachFailedToast": "{{name}} eklenemedi. Lütfen tekrar deneyin.",
+    "attachTooLarge": "{{name}}, {{size}} sınırını aşıyor.",
+    "attachUpdateOther": "{{name}} 50 MB'den büyük. Daha büyük dosyalar göndermek için {{host}} üzerindeki Alma'yı güncelleyin.",
+    "theOtherComputer": "diğer bilgisayar",
+    "pasteImageUnreadable": "Panodaki resim okunamadı. Dosya olarak kaydedip ekleyin.",
     "uploadFailedToast": "{{name}} yüklenemedi. Tekrar denemek için tıklayın.",
     "uploadFailedBlocks": "Görsel yüklenemedi. Tekrar dene veya sil, sonra gönder.",
     "find": {
@@ -327,6 +332,7 @@
       "emptyHint": "Henüz deftere koyulan şey yok. Kutu içindeki mesajla birlikte {{key}} tuşuna basıp deftere koyun."
     },
     "continueTurnMessage": "Devam et",
+    "replyInterrupted": "Yanıt kesildi",
     "responseInterrupted": "Yanıt kesildi. Yukarıdaki içerik eksik olabilir; devam etmek için yeni bir mesaj gönderin.",
     "enterToContinue": "Devam etmek için Enter tuşuna basın, ya da bir mesaj yazın",
     "loadSlow": "Bu konuşma hala yükleniyor…",
@@ -2102,6 +2108,7 @@
         "connectedNow": "Şu anda bağlı",
         "lastSeen": "Son görülme {{when}}",
         "justNow": "az önce",
+        "rename": "Telefonu yeniden adlandır",
         "remove": "Telefonu kaldır",
         "removeTitle": "“{{name}}” kaldırılsın mı?",
         "removeDescription": "Bu telefon bu bilgisayara erişimini ve buradan bildirim almayı kaybeder. Yeniden kullanmak için bu sayfadaki eşleştirme kodunu tarayın.",
@@ -5405,8 +5412,6 @@
     },
     "resizeColumn": "Boyutu değiştirmek için sürükleyin, otomatik genişlik için çift tıklayın",
     "railPin": "Araç çubuğunu açık tut",
-    "dockPin": "Bu sohbetde açık tut",
-    "dockUnpin": "Açık tutmayı durdur",
     "railUnpin": "Araç çubuğunu otomatik gizle",
     "railShow": "Araç çubuğunu göster",
     "showExplorer": "Dosya Gezgini'ni göster",
@@ -6845,6 +6850,8 @@
         "unsupported": "Bu bilgisayar henüz desteklenmiyor",
         "needs": "Yükleyiciye ihtiyaç duyan bir şey eksik",
         "needsHint": "Ne olduğunu görmek için Detayları açın, veya rapor edin ve yardımcı olacağız.",
+        "admin": "Herdr Core yönetici olarak çalışıyor",
+        "adminHint": "Yönetici olarak bir terminal açın, “hc server stop” komutunu çalıştırın, sonra tekrar deneyin.",
         "failed": "Bir şeyler ters gitti",
         "failedHint": "Tekrar deneyin, veya detaylarıyla rapor edin ve yardımcı olacağız."
       }
@@ -7790,6 +7797,8 @@
     "handoff": {
       "menu": "Devret…",
       "title": "Devret",
+      "to": "Nereye",
+      "newChat": "Yeni sohbet",
       "agent": "Ajan",
       "computer": "Bilgisayar",
       "thisComputer": "Bu bilgisayar",

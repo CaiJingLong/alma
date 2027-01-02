@@ -227,6 +227,11 @@
         "sendAfterUpload": "アップロード完了後に送信",
         "uploadFailedRetry": "アップロード失敗 · 再試行",
         "retryUpload": "もう一度アップロード",
+        "attachFailedToast": "{{name}} を添付できませんでした。もう一度お試しください。",
+        "attachTooLarge": "{{name}} は上限の {{size}} を超えています。",
+        "attachUpdateOther": "{{name}} は 50 MB を超えています。{{host}} の Alma を更新すると、より大きなファイルを送れます。",
+        "theOtherComputer": "もう一台のコンピュータ",
+        "pasteImageUnreadable": "クリップボードの画像を読み取れませんでした。ファイルに保存してから添付してください。",
         "uploadFailedToast": "{{name}} をアップロードできませんでした。クリックして再試行します。",
         "uploadFailedBlocks": "アップロードできなかった画像があります。再試行するか削除してから送信してください。",
         "find": {
@@ -351,6 +356,7 @@
             "cancelQuote": "引用を外す",
             "notePlaceholder": "この部分への返信…"
         },
+        "replyInterrupted": "返信が中断されました",
         "responseInterrupted": "応答が中断されました。上の内容は不完全な可能性があります。続けるにはメッセージを送信してください。",
         "workedFor": "作業時間 {{duration}}",
         "backgroundAgentsRunning": "バックグラウンドで {{count}} 個のエージェントが実行中 · 完了後に自動で続行",
@@ -2092,6 +2098,7 @@
                 "connectedNow": "接続中",
                 "lastSeen": "最終接続 {{when}}",
                 "justNow": "たった今",
+                "rename": "スマートフォンの名前を変更",
                 "remove": "スマートフォンを削除",
                 "removeTitle": "「{{name}}」を削除しますか？",
                 "removeDescription": "このスマートフォンはこのコンピュータにアクセスできなくなり、通知も届かなくなります。再び使うには、このページのペアリングコードをスキャンしてください。",
@@ -5380,8 +5387,6 @@
         },
         "resizeColumn": "ドラッグで幅を調整、ダブルクリックで自動幅に戻す",
         "railPin": "ツールバーを固定",
-        "dockPin": "このチャットで開いたままにする",
-        "dockUnpin": "固定を解除",
         "railUnpin": "ツールバーを自動的に隠す",
         "railShow": "ツールバーを表示",
         "showExplorer": "エクスプローラーを表示",
@@ -6853,6 +6858,8 @@
                 "unsupported": "このコンピュータにはまだ対応していません",
                 "needs": "インストールに必要なものが不足しています",
                 "needsHint": "詳細を開いて確認するか、報告していただければサポートします。",
+                "admin": "Herdr Core が管理者として実行されています",
+                "adminHint": "管理者としてターミナルを開き、「hc server stop」を実行してから、もう一度お試しください。",
                 "failed": "問題が発生しました",
                 "failedHint": "もう一度お試しいただくか、詳細を添えて報告してください。"
             }
@@ -7796,6 +7803,8 @@
         "handoff": {
             "menu": "引き継ぐ…",
             "title": "引き継ぎ",
+            "to": "引き継ぎ先",
+            "newChat": "新しいチャット",
             "agent": "エージェント",
             "computer": "コンピュータ",
             "thisComputer": "このコンピュータ",

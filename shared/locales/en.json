@@ -227,6 +227,11 @@
         "sendAfterUpload": "Sends when the upload finishes",
         "uploadFailedRetry": "Upload failed · Retry",
         "retryUpload": "Retry upload",
+        "attachFailedToast": "Couldn't attach {{name}}. Please try again.",
+        "attachTooLarge": "{{name}} is over the {{size}} limit.",
+        "attachUpdateOther": "{{name}} is over 50 MB. Update Alma on {{host}} to send larger files.",
+        "theOtherComputer": "the other computer",
+        "pasteImageUnreadable": "Couldn't read the picture on the clipboard. Save it as a file and attach that.",
         "uploadFailedToast": "Couldn't upload {{name}}. Click it to retry.",
         "uploadFailedBlocks": "An image didn't upload. Retry it or remove it, then send.",
         "find": {
@@ -351,6 +356,7 @@
             "cancelQuote": "Remove quote",
             "notePlaceholder": "Reply to this passage…"
         },
+        "replyInterrupted": "Reply interrupted",
         "responseInterrupted": "Response interrupted. The content above may be incomplete; send another message to continue.",
         "workedFor": "Worked for {{duration}}",
         "backgroundAgentsRunning_one": "{{count}} agent still running in the background · continues automatically when it finishes",
@@ -2114,6 +2120,7 @@
                 "connectedNow": "Connected now",
                 "lastSeen": "Last seen {{when}}",
                 "justNow": "just now",
+                "rename": "Rename phone",
                 "remove": "Remove phone",
                 "removeTitle": "Remove “{{name}}”?",
                 "removeDescription": "This phone loses access to this computer and stops getting notifications from it. To use it again, scan the pairing code on this page.",
@@ -5440,8 +5447,6 @@
         },
         "resizeColumn": "Drag to resize, double-click to fit",
         "railPin": "Keep toolbar open",
-        "dockPin": "Keep open in this chat",
-        "dockUnpin": "Stop keeping open",
         "railUnpin": "Auto-hide toolbar",
         "railShow": "Show toolbar",
         "showExplorer": "Show explorer",
@@ -6891,6 +6896,8 @@
                 "unsupported": "This computer isn't supported yet",
                 "needs": "Something the installer needs is missing",
                 "needsHint": "Open Details to see what, or report it and we'll help.",
+                "admin": "Herdr Core is running as administrator",
+                "adminHint": "Open a terminal as administrator, run “hc server stop”, then try again.",
                 "failed": "Something went wrong",
                 "failedHint": "Try again, or report it with the details and we'll help."
             }
@@ -7843,6 +7850,8 @@
         "handoff": {
             "menu": "Hand off…",
             "title": "Hand off",
+            "to": "To",
+            "newChat": "New chat",
             "agent": "Agent",
             "computer": "Computer",
             "thisComputer": "This computer",
