@@ -214,8 +214,9 @@ func (a *App) leadFolded(id string) bool {
 // leadNestDepth is a sidebar row's depth under its lead.
 func (a *App) leadNestDepth(id string) int { return a.leadHub().nest.depth[id] }
 
-// leadNestIndent is how far a row of depth d sits in from its lead's.
-func leadNestIndent(d int, gap float32) float32 { return float32(d) * (12 + gap) }
+// leadNestIndent is how far a row of depth d sits in from its lead's: room
+// for the line under the lead's title and its arm (sb_nest_line.go).
+func leadNestIndent(d int, gap float32) float32 { return float32(d) * (16 + gap) }
 
 const (
 	sbFoldGap = 2  // from the title's last letter to the arrow's box
