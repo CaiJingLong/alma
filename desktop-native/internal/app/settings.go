@@ -376,6 +376,18 @@ func (a *App) openSettingsWindow() {
 	})
 }
 
+// settingsParent is the window a system dialog of a settings page belongs
+// to. Windows brings a dialog's owner to the front as the dialog goes: owned
+// by the main window it put that one over Settings, which looked closed, the
+// edit in it never saved (GitHub: alma-releases#1204). On the Mac the panel
+// slid out of the window behind.
+func (a *App) settingsParent() *mygo.Window {
+	if a.sw.win != nil {
+		return a.sw.win
+	}
+	return a.win
+}
+
 // closeSettings is handleCloseWindow; an edit not written yet is written
 // first (the window's OnClose does it there).
 func (a *App) closeSettings() {
