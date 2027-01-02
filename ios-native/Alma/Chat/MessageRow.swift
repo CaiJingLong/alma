@@ -695,10 +695,10 @@ struct MentionWords: View {
         }
         if skillCount > 0 && skillCount <= 60 {
             skillText
-                .citeMarkable { String(attributed.characters) }
+                .citeMarkable(held: .lines) { String(attributed.characters) }
         } else {
             Text(attributed)
-                .citeMarkable { String(attributed.characters) }
+                .citeMarkable(held: .lines) { String(attributed.characters) }
         }
     }
 
@@ -1707,7 +1707,7 @@ struct ReplyMenuItem: View {
 struct QuoteMenuItem: View {
     let open: () -> Void
     var body: some View {
-        Button(action: open) { Label("Quote…", systemImage: "text.quote") }
+        Button { HeldPassage.shared.find(then: open) } label: { Label("Quote…", systemImage: "text.quote") }
     }
 }
 
@@ -1813,7 +1813,7 @@ struct MessageMenu: View {
             Haptics.impact(.light)
         } label: { Label("Copy", systemImage: "doc.on.doc") }
         if let onSelect, !text.isEmpty {
-            Button(action: onSelect) { Label("Select Text", systemImage: "character.cursor.ibeam") }
+            Button { HeldPassage.shared.find(then: onSelect) } label: { Label("Select Text", systemImage: "character.cursor.ibeam") }
         }
         ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
         // Chat/LiveTranslate.swift: every agent reply, not just this one.
@@ -1854,6 +1854,7 @@ struct MessagePreview: View {
                 }
             }
             .background(fill)
+            .environment(\.isLifted, true)
     }
 
     @ViewBuilder
@@ -2029,6 +2030,30 @@ extension UIMenu {
     }
 }
 
+/// Opens at the passage that was held, already selected.
+final class PassageTextView: UITextView {
+    var held: NSRange? { didSet { setNeedsLayout() } }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let held, window != nil, bounds.height > 0 else { return }
+        self.held = nil
+        // A selection shows only in the view that has the keyboard's ear;
+        // not editable, it brings no keyboard up.
+        becomeFirstResponder()
+        selectedRange = held
+        guard let start = position(from: beginningOfDocument, offset: held.location),
+              let end = position(from: start, offset: held.length), let range = textRange(from: start, to: end) else { return }
+        // A third of the way down, so what comes before it is in sight too;
+        // a passage near the top stays where it is.
+        let top = firstRect(for: range).minY
+        guard top.isFinite, top > bounds.height * 0.6 else { return }
+        let least = -adjustedContentInset.top
+        let most = max(least, contentSize.height + adjustedContentInset.bottom - bounds.height)
+        setContentOffset(CGPoint(x: 0, y: min(max(contentOffset.y + top - bounds.height / 3, least), most)), animated: false)
+    }
+}
+
 struct SelectableText: UIViewRepresentable {
     let text: String
     @Binding var selection: QuotedSelection
@@ -2036,7 +2061,7 @@ struct SelectableText: UIViewRepresentable {
     var onAskSide: ((QuotedSelection) -> Void)?
 
     func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
+        let view = PassageTextView()
         view.isEditable = false
         view.isSelectable = true
         view.backgroundColor = .clear
@@ -2057,8 +2082,10 @@ struct SelectableText: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
         guard context.coordinator.shown != text else { return }
+        let first = context.coordinator.shown == nil
         context.coordinator.shown = text
         view.attributedText = Self.styled(text)
+        if first { (view as? PassageTextView)?.held = HeldPassage.shared.take(in: view.attributedText.string) }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }

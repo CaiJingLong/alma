@@ -20,13 +20,15 @@ final class SelectTextCopyUITests: XCTestCase {
         }
     }
 
-    private func copies(_ launch: [String: String], _ part: String, _ name: String) {
+    /// `picks` a word for itself; else what was held is taken as it is.
+    private func copies(_ launch: [String: String], _ part: String, _ name: String, picks: Bool = true) {
         let language = env["ALMA_TEST_LANGUAGE"] ?? "en"
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(\(language))"]
         app.launchEnvironment = ["ALMA_DEV_NO_SAFE_MODE": "1"].merging(launch) { $1 }
         app.launch()
-        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
+        let kind: XCUIElementQuery = picks ? app.descendants(matching: .any) : app.staticTexts
+        let reply = kind.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 40), "the reply")
         sleep(1)
         reply.press(forDuration: 1.2)
@@ -39,9 +41,11 @@ final class SelectTextCopyUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(timeout: 10))
         sleep(1)
         let copy = app.buttons["copySelection"].firstMatch
-        XCTAssertFalse(copy.exists, "nothing to copy before something is selected")
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.05)).doubleTap()
-        XCTAssertTrue(copy.waitForExistence(timeout: 5), "Copy, once something is selected")
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "what was held is selected already")
+        if picks {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.05)).doubleTap()
+            XCTAssertTrue(copy.waitForExistence(timeout: 5), "Copy, for a selection of your own too")
+        }
         sleep(1)
         shot("\(name)-2-selected-\(language)")
         for action in ["copySelection", "quoteSelection", "askInSideChat"] {
@@ -55,6 +59,14 @@ final class SelectTextCopyUITests: XCTestCase {
 
     func testInAChat() {
         copies(["ALMA_DEV_SCREEN": "threads", "ALMA_DEV_THREADS_OPEN": "c2"], "Rebuild it for both slices", "chat")
+    }
+
+    func testTheHeldParagraphInAChat() {
+        copies(["ALMA_DEV_SCREEN": "threads", "ALMA_DEV_THREADS_OPEN": "c2"], "Rebuild it for both slices", "held-chat", picks: false)
+    }
+
+    func testTheHeldParagraphBesideAnAgent() {
+        copies(["ALMA_DEV_SCREEN": "herdr", "ALMA_DEV_HERDR_OPEN": "p3"], "The vendored SQLite", "held-agent", picks: false)
     }
 
     func testBesideAnAgent() {
