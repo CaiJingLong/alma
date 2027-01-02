@@ -1874,7 +1874,9 @@
             "newChats": {
                 "lastUsed": "Last used",
                 "model": "Model",
-                "effort": "Thinking depth"
+                "effort": "Thinking depth",
+                "sideChatRun": "Side chats can run commands",
+                "sideChatRunDesc": "And change files. Each side chat has its own switch"
             },
             "incognitoByDefault": "Start new chats in incognito",
             "openLinksInApp": "Open links in the built-in browser",

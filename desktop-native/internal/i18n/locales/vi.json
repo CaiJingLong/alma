@@ -1863,7 +1863,9 @@
             "newChats": {
                 "lastUsed": "Dùng gần đây nhất",
                 "model": "Mô hình",
-                "effort": "Độ sâu suy nghĩ"
+                "effort": "Độ sâu suy nghĩ",
+                "sideChatRun": "Trò chuyện phụ được chạy lệnh",
+                "sideChatRunDesc": "Và sửa tệp. Mỗi trò chuyện phụ có công tắc riêng"
             },
             "incognitoByDefault": "Bắt đầu cuộc trò chuyện mới ở chế độ ẩn danh",
             "openLinksInApp": "Mở liên kết trong trình duyệt tích hợp",

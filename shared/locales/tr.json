@@ -1864,7 +1864,9 @@
       "newChats": {
         "lastUsed": "Son kullanılan",
         "model": "Model",
-        "effort": "Düşünme derinliği"
+        "effort": "Düşünme derinliği",
+        "sideChatRun": "Yan sohbetler komut çalıştırabilir",
+        "sideChatRunDesc": "Dosyaları da değiştirir. Her yan sohbetin kendi anahtarı vardır"
       },
       "incognitoByDefault": "Yeni sohbetleri gizli modda başlat",
       "openLinksInApp": "Bağlantıları yerleşik tarayıcıda aç",

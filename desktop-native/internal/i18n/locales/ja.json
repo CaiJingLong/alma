@@ -1851,7 +1851,9 @@
             "newChats": {
                 "lastUsed": "前回のまま",
                 "model": "モデル",
-                "effort": "思考の深さ"
+                "effort": "思考の深さ",
+                "sideChatRun": "サイドチャットでコマンドを実行できる",
+                "sideChatRunDesc": "ファイルの変更も可能。サイドチャットごとに切り替えられます"
             },
             "incognitoByDefault": "新しいチャットをシークレットで始める",
             "openLinksInApp": "内蔵ブラウザでリンクを開く",

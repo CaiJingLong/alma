@@ -1866,7 +1866,9 @@
             "newChats": {
                 "lastUsed": "上次用的",
                 "model": "模型",
-                "effort": "思考深度"
+                "effort": "思考深度",
+                "sideChatRun": "旁聊可以執行命令",
+                "sideChatRunDesc": "也能修改檔案。每個旁聊裡還有自己的開關"
             },
             "incognitoByDefault": "新對話預設無痕",
             "openLinksInApp": "在內建瀏覽器開啟連結",
