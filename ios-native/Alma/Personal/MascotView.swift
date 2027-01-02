@@ -267,7 +267,7 @@ enum MascotPicture {
     /// Its frames reach the screen. WebKit gives a view's layers up when it
     /// leaves the window, and back in one it is empty until the page has
     /// painted again: a few frames of no face each time a tab, or the page
-    /// under a chat, came back (postmortem/882).
+    /// under a chat, came back (postmortem/884).
     private(set) var awake = true
     private var wakes = 0
     var shown: Bool { drawn && awake }

@@ -4,7 +4,7 @@ import UIKit
 import XCTest
 @testable import Alma
 
-/// PM-882: a folded Duo's tabs, switched. One home was moved between them and
+/// PM-884: a folded Duo's tabs, switched. One home was moved between them and
 /// built again every time: herdr's list came up in the sidebar's layout and
 /// then moved up beside the rail, and the search field stood 18pt too high
 /// and slid down. Each tab keeps its home now, and a page comes in where it

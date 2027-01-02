@@ -1,4 +1,4 @@
-# 882: A folded Duo built the whole page again at every tab
+# 884: A folded Duo built the whole page again at every tab
 
 2027-01-02 · reported with a screen recording · iOS, iPhone Duo
 

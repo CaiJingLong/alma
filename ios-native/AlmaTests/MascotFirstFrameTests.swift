@@ -166,7 +166,7 @@ final class MascotFirstFrameTests: XCTestCase {
 
     /// A tab left and come back to: her page is empty until it has painted
     /// again, so she stands there as she left, and only until then
-    /// (postmortem/882).
+    /// (postmortem/884).
     func testComingBackShowsHerAsSheLeft() async throws {
         let s = stage()
         window.rootViewController!.view.addSubview(s)
