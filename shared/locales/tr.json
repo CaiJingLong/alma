@@ -7215,6 +7215,13 @@
       "restartNote": "Değişiklik {{name}}'ı yeniden başlatır ve bu oturumu açık tutar.",
       "sleepNote": "Bu sohbet uyandığında uygulanır."
     },
+    "codexHooks": {
+      "more": "Diğer olayları göster",
+      "trustAll": "Tümüne güven",
+      "trust": "Bu kancaya güven",
+      "skip": "Güvenme",
+      "next": "Sonrakini göster"
+    },
     "prompt": {
       "waiting": "Sizin bekleniyor",
       "typeSomething": "Bir şey yazın",

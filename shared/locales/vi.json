@@ -7183,6 +7183,13 @@
             "restartNote": "Chuyển đổi sẽ khởi động lại {{name}} và giữ phiên này.",
             "sleepNote": "Áp dụng khi cuộc trò chuyện này thức dậy."
         },
+        "codexHooks": {
+            "more": "Hiện thêm sự kiện",
+            "trustAll": "Tin cậy tất cả",
+            "trust": "Tin cậy hook này",
+            "skip": "Không tin cậy",
+            "next": "Xem mục tiếp theo"
+        },
         "prompt": {
             "waiting": "Đang chờ bạn",
             "typeSomething": "Nhập nội dung",

@@ -7260,6 +7260,13 @@
             "restartNote": "전환하면 {{name}} 에이전트가 재시작되고 이 세션은 유지돼요.",
             "sleepNote": "이 채팅이 깨어나면 적용돼요."
         },
+        "codexHooks": {
+            "more": "이벤트 더 보기",
+            "trustAll": "모두 신뢰",
+            "trust": "이 hook 신뢰",
+            "skip": "신뢰 안 함",
+            "next": "다음 항목 보기"
+        },
         "prompt": {
             "waiting": "응답 대기 중",
             "typeSomething": "직접 입력",

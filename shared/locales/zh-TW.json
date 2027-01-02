@@ -7176,6 +7176,13 @@
             "restartNote": "切換將重啟 {{name}} 並保留目前工作階段。",
             "sleepNote": "將在下次喚醒時生效。"
         },
+        "codexHooks": {
+            "more": "顯示更多事件",
+            "trustAll": "全部信任",
+            "trust": "信任此鉤子",
+            "skip": "不信任",
+            "next": "看下一個"
+        },
         "prompt": {
             "waiting": "等你回應",
             "typeSomething": "輸入內容",

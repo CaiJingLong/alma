@@ -7262,6 +7262,13 @@
             "restartNote": "Switching restarts {{name}} and keeps this session.",
             "sleepNote": "Applies when this chat wakes."
         },
+        "codexHooks": {
+            "more": "Show more events",
+            "trustAll": "Trust all",
+            "trust": "Trust this hook",
+            "skip": "Don't trust",
+            "next": "Show the next one"
+        },
         "prompt": {
             "waiting": "Waiting for you",
             "typeSomething": "Type something",

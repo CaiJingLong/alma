@@ -7246,6 +7246,13 @@
             "restartNote": "切换将重启 {{name}} 并保留当前会话。",
             "sleepNote": "将在下次唤醒时生效。"
         },
+        "codexHooks": {
+            "more": "显示更多事件",
+            "trustAll": "全部信任",
+            "trust": "信任此钩子",
+            "skip": "不信任",
+            "next": "看下一个"
+        },
         "prompt": {
             "waiting": "等你回应",
             "typeSomething": "输入内容",

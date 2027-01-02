@@ -2513,7 +2513,7 @@ private struct AgentChatView: View {
         while !Task.isCancelled {
             if let screen = try? await agents.screen(pane, ansi: false) {
                 guard !Task.isCancelled else { return }
-                let next = PendingPrompt.screenAsks(screen)
+                let next = PendingPrompt.screenAsks(screen, codex: pane.agent == "codex")
                 if next != screenAsks { screenAsks = next }
             }
             try? await Task.sleep(for: .milliseconds(1500))

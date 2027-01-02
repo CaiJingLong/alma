@@ -7223,6 +7223,13 @@
             "restartNote": "切替時に {{name}} を再起動し、現在のセッションを維持します。",
             "sleepNote": "次回の再開時に適用されます。"
         },
+        "codexHooks": {
+            "more": "ほかのイベントを表示",
+            "trustAll": "すべて信頼",
+            "trust": "このフックを信頼",
+            "skip": "信頼しない",
+            "next": "次を表示"
+        },
         "prompt": {
             "waiting": "あなたの応答待ち",
             "typeSomething": "入力する",

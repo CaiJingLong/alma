@@ -100,10 +100,11 @@ func codexPanelIn(rows []string) bool {
 
 // CodexPanelAsks is whether p, read off Codex's screen, is something to
 // answer. A panel of Codex's own is, when it numbers its choices (/model,
-// /permissions); the rows of one that only tells or sets things (/status,
-// /hooks, /experimental) were asked about as if it waited on them.
+// /permissions) or shows hooks to review; the rows of one that only tells or
+// sets things (/status, /experimental) were asked about as if it waited on
+// them.
 func CodexPanelAsks(screen string, p *PendingPrompt) bool {
-	return p != nil && (!p.Bare && len(p.Options) > 1 || !CodexPanelOpen(screen))
+	return p != nil && (!p.Bare && len(p.Options) > 1 || !CodexPanelOpen(screen) || codexHooks(codexRows(screen)) != nil)
 }
 
 // CodexAtRest is whether screen shows Codex's input box and no panel, so

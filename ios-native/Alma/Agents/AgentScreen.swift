@@ -886,6 +886,7 @@ struct PendingPrompt: Equatable, Sendable {
         if let approval = ompApproval(whole) { return approval }
         if let asked = dimPrompt(whole) { return asked }
         if let sheet = ompSwitchSheet(whole) { return sheet }
+        if let review = codexHooks(whole) { return review }
         let off = max(0, whole.count - 40)
         var raw = Array(whole[off...])
         // A panel beside the prompt (Claude Code's diff view) shares its rows:
@@ -1195,8 +1196,12 @@ struct PendingPrompt: Equatable, Sendable {
 
     /// The screen ends in a choice the banner can answer, one the agent
     /// doesn't report itself blocked on (pi's /model, Claude Code's own
-    /// dialogs).
-    static func screenAsks(_ plain: String) -> Bool { screenDialog(plain) && parse(plain) != nil }
+    /// dialogs). `codex`: the screen is Codex's, whose own panels mostly
+    /// only tell.
+    static func screenAsks(_ plain: String, codex: Bool = false) -> Bool {
+        guard screenDialog(plain), let prompt = parse(plain) else { return false }
+        return !codex || codexPanelAsks(plain, prompt)
+    }
 
     private static func isRule(_ t: String) -> Bool { t.count >= 3 && t.allSatisfy { "─━═".contains($0) } }
 
