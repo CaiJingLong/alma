@@ -2107,6 +2107,7 @@
                 "connectedNow": "Đang kết nối",
                 "lastSeen": "Lần cuối {{when}}",
                 "justNow": "vừa xong",
+                "rename": "Đổi tên điện thoại",
                 "remove": "Gỡ điện thoại",
                 "removeTitle": "Gỡ “{{name}}”?",
                 "removeDescription": "Điện thoại này sẽ mất quyền truy cập máy tính và không còn nhận thông báo từ đó. Để dùng lại, hãy quét mã ghép đôi trên trang này.",

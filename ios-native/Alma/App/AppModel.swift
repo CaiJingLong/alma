@@ -469,7 +469,7 @@ final class AppModel {
         // Pairings saved before one computer was known by its id.
         let folded = PairingStore.duplicates(in: pairings, active: pairing?.id)
         if !folded.isEmpty {
-            folded.forEach(PairingStore.remove)
+            PairingStore.fold(folded, in: pairings)
             pairings = PairingStore.loadAll()
         }
         pendingIntent = IntentInbox.takeEarly()
@@ -557,6 +557,18 @@ final class AppModel {
         connect()
         SystemPiP.shared.computerSwitched()
         ScreenWindow.shared.computerSwitched()
+    }
+
+    /// Names a paired computer on this phone, connected or not: several of
+    /// one model all say "MacBook Pro" (GitHub: alma-releases#1165). An
+    /// empty name, or its own, gives it its own name back.
+    func rename(_ id: String, to typed: String) {
+        guard let i = pairings.firstIndex(where: { $0.id == id }), !pairings[i].isDemo else { return }
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let alias = name.isEmpty || name == pairings[i].ownName ? nil : name
+        PairingStore.setAlias(alias, for: id)
+        pairings[i].alias = alias
+        if pairing?.id == id { pairing?.alias = alias }
     }
 
     /// Forget the Mac on screen.
@@ -1580,11 +1592,10 @@ final class AppModel {
     private func foldSameComputers() {
         let drop = PairingStore.duplicates(in: pairings, active: pairing?.id)
         guard !drop.isEmpty else { return }
-        for id in drop {
-            Log.app.info("pairing \(id) reaches a computer already paired; folded")
-            PairingStore.remove(id)
-        }
+        for id in drop { Log.app.info("pairing \(id) reaches a computer already paired; folded") }
+        PairingStore.fold(drop, in: pairings)
         pairings = PairingStore.loadAll()
+        if let here = pairings.first(where: { $0.id == pairing?.id }) { pairing?.alias = here.alias }
         syncPeerAgents()
     }
 

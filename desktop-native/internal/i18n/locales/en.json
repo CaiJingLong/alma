@@ -2120,6 +2120,7 @@
                 "connectedNow": "Connected now",
                 "lastSeen": "Last seen {{when}}",
                 "justNow": "just now",
+                "rename": "Rename phone",
                 "remove": "Remove phone",
                 "removeTitle": "Remove “{{name}}”?",
                 "removeDescription": "This phone loses access to this computer and stops getting notifications from it. To use it again, scan the pairing code on this page.",

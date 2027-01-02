@@ -2118,6 +2118,7 @@
                 "connectedNow": "已连接",
                 "lastSeen": "最近连接 {{when}}",
                 "justNow": "刚刚",
+                "rename": "重命名手机",
                 "remove": "移除手机",
                 "removeTitle": "移除「{{name}}」？",
                 "removeDescription": "这台手机将无法再访问这台电脑，也不会再收到它的通知。如需再次使用，请重新扫描本页的配对码。",

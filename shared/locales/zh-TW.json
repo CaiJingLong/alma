@@ -2112,6 +2112,7 @@
                 "connectedNow": "已連線",
                 "lastSeen": "最近連線 {{when}}",
                 "justNow": "剛剛",
+                "rename": "重新命名手機",
                 "remove": "移除手機",
                 "removeTitle": "移除「{{name}}」？",
                 "removeDescription": "這台手機將無法再存取這台電腦，也不會再收到它的通知。如需再次使用，請重新掃描本頁的配對碼。",

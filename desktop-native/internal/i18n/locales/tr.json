@@ -2108,6 +2108,7 @@
         "connectedNow": "Şu anda bağlı",
         "lastSeen": "Son görülme {{when}}",
         "justNow": "az önce",
+        "rename": "Telefonu yeniden adlandır",
         "remove": "Telefonu kaldır",
         "removeTitle": "“{{name}}” kaldırılsın mı?",
         "removeDescription": "Bu telefon bu bilgisayara erişimini ve buradan bildirim almayı kaybeder. Yeniden kullanmak için bu sayfadaki eşleştirme kodunu tarayın.",

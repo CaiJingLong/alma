@@ -2120,6 +2120,7 @@
                 "connectedNow": "지금 연결됨",
                 "lastSeen": "마지막 접속: {{when}}",
                 "justNow": "방금",
+                "rename": "휴대폰 이름 변경",
                 "remove": "휴대폰 제거",
                 "removeTitle": "\"{{name}}\" 휴대폰을 제거할까요?",
                 "removeDescription": "이 휴대폰은 더 이상 이 컴퓨터에 접근할 수 없고 알림도 받지 않아요. 다시 사용하려면 이 페이지의 페어링 코드를 스캔하세요.",
