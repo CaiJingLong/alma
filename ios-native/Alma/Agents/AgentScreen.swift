@@ -1123,17 +1123,18 @@ struct PendingPrompt: Equatable, Sendable {
     }
 
     /// The screen ends in the agent's input box, its footer under it ("esc
-    /// to cancel" while agy works, "? for shortcuts" when it is idle): no
-    /// dialog is up then, since one takes the input box's place. herdr calls
-    /// idle agy blocked when its last answer ends in a numbered list
-    /// (X: @Orz_C). desktop-native's herdr.InputBoxShows.
+    /// to cancel" while agy works, "? for shortcuts" when it is idle,
+    /// "1 artifact · /artifact to review" when it left one): no dialog is up
+    /// then, since one takes the input box's place. herdr calls idle agy
+    /// blocked when its last answer ends in a numbered list (X: @Orz_C).
+    /// desktop-native's herdr.InputBoxShows.
     static func inputBoxShows(_ screen: String) -> Bool {
         let lines = blankHcNotes(screen.components(separatedBy: "\n"))
         // agy's, omp's and Dim's panels stand over their input boxes.
         if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || dimPrompt(lines) != nil { return false }
         var h = hintRow(lines)
         if h == nil, let last = lines.lastIndex(where: { !$0.trimmingCharacters(in: frame).isEmpty }),
-           lines[last].trimmingCharacters(in: frame).prefixMatch(of: /(\? for shortcuts|Press up to edit queued messages)\b/) != nil {
+           lines[last].trimmingCharacters(in: frame).prefixMatch(of: /(\? for shortcuts|[Pp]ress \S+ to edit queued messages|[0-9]+ \S+ · \/[a-z]+)\b/) != nil {
             h = last
         }
         guard let h else { return false }

@@ -810,8 +810,8 @@ final class AppModel {
     /// Whether any connected computer has an agent waiting on user input,
     /// without allocating an `AgentFleet` or merging snapshots.
     var anyAgentBlocked: Bool {
-        if agents?.snapshot.anyBlocked == true { return true }
-        return peerAgents.values.contains { $0.available != false && $0.snapshot.anyBlocked }
+        if agents?.anyBlocked == true { return true }
+        return peerAgents.values.contains { $0.available != false && $0.anyBlocked }
     }
 
     /// The computers the agents page lists, the one on screen first: every
