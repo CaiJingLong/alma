@@ -6233,15 +6233,30 @@ struct AgentCommand: Identifiable, Equatable {
             AgentCommand("compact", String(localized: "Summarize the conversation to free up context")),
             AgentCommand("clear", String(localized: "Start a new conversation")),
             AgentCommand("model", String(localized: "Choose the model")),
-            AgentCommand("review", String(localized: "Review a pull request")),
+            AgentCommand("effort", String(localized: "Set how hard the model thinks"), hint: "<level>"),
             AgentCommand("context", String(localized: "Show how much context is used")),
+            AgentCommand("usage", String(localized: "Show usage and limits")),
+            AgentCommand("code-review", String(localized: "Review the current changes")),
+            AgentCommand("loop", String(localized: "Run a prompt again and again"), hint: "[interval] <prompt>"),
+            AgentCommand("debug", String(localized: "Find out what goes wrong in this session")),
             AgentCommand("resume", String(localized: "Resume an earlier conversation")),
         ]
         case "codex": [
             AgentCommand("compact", String(localized: "Summarize the conversation to free up context")),
             AgentCommand("new", String(localized: "Start a new conversation")),
             AgentCommand("model", String(localized: "Choose the model")),
+            AgentCommand("fast", String(localized: "Answer faster, for more of your usage")),
+            AgentCommand("permissions", String(localized: "Choose what it may do without asking")),
+            AgentCommand("status", String(localized: "Show the session's configuration and token usage")),
             AgentCommand("review", String(localized: "Review the current changes")),
+            AgentCommand("diff", String(localized: "Show the git diff, new files included")),
+            AgentCommand("plan", String(localized: "Plan before making changes")),
+            AgentCommand("goal", String(localized: "Work until a goal is reached"), hint: "<goal>"),
+            AgentCommand("resume", String(localized: "Resume an earlier conversation")),
+            AgentCommand("fork", String(localized: "Fork the conversation")),
+            AgentCommand("rename", String(localized: "Rename the conversation"), hint: "<name>"),
+            AgentCommand("skills", String(localized: "Use a skill")),
+            AgentCommand("mcp", String(localized: "List MCP tools")),
         ]
         // pi's own (Discord: -。-); those that open a full-screen view in its TUI are left out.
         case "pi": [
