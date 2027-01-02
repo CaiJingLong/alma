@@ -252,6 +252,8 @@ type hdcPaneSt struct {
 	// the question shows while it stays blocked, whatever the screen and the
 	// chat say (hdcBlockedError).
 	refused bool
+	// quickSending while a tool row's /model or /compact is on its way.
+	quickSending bool
 	// focusComposer: PromptBanner's onChat; the composer takes focus.
 	focusComposer bool
 	// newUntil, newShown: a pane Alma just made (n3b_screen.go) opens on
