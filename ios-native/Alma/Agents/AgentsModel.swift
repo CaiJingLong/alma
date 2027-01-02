@@ -3711,16 +3711,28 @@ final class AgentChatModel {
     /// chat's first message, sent just before the phone lost its link, went
     /// after 20s while the chat had not read the transcript yet, and the
     /// chat said "No conversation yet" under a working agent — the message
-    /// looked lost.
+    /// looked lost. So it does while the agent works: Codex takes one in
+    /// only when the command it runs is over (alma-releases#1168).
     func sent(_ id: String) {
         let hold = Self.sentHold
         Task { [weak self] in
             let since = ContinuousClock.now
             repeat {
                 try? await Task.sleep(for: hold)
-            } while self?.waitingForTranscript == true && ContinuousClock.now - since < hold * 90
+            } while self?.mayStillCome(id) == true && ContinuousClock.now - since < hold * 90
             self?.sending.removeAll { $0.id == id }
         }
+    }
+
+    private func mayStillCome(_ id: String) -> Bool {
+        guard let item = sending.first(where: { $0.id == id }) else { return false }
+        return waitingForTranscript || (working && !Self.isCommand(item.text ?? ""))
+    }
+
+    /// A command of the agent's own (/compact): no transcript need ever have it.
+    nonisolated static func isCommand(_ text: String) -> Bool {
+        let first = text.trimmingCharacters(in: .whitespacesAndNewlines).prefix { $0 != " " }
+        return first.first == "/" && !first.dropFirst().contains("/")
     }
 
     /// How long a sent message is shown before the transcript or the queue
