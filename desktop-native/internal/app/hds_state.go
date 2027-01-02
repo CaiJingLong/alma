@@ -441,6 +441,11 @@ func (a *App) hdsAlert(al herdr.Alert) {
 	if a.leadMutesHerdr(al.HostID, al.PaneID, al.NeedsYou) { // lead_mute.go: a Lead child's
 		return
 	}
+	for _, at := range a.hdsTwins(al.HostID, al.PaneID) { // open by way of another computer
+		if focused == herdr.PaneRoute(at.Host, at.Pane) {
+			focused = al.Path
+		}
+	}
 	if !a.hds.gate.Allow(al, focused) {
 		return
 	}
@@ -605,8 +610,11 @@ func (a *App) hdsMarkSeen(hostID, paneID string) {
 	if a.hds.reg == nil {
 		return
 	}
-	a.hds.reg.Activity(hostID).MarkSeen(paneID)
-	a.rcRoot().ibxSawRow(ibxKeyOn(hostID, "herdr:"+paneID))
+	r := a.rcRoot()
+	for _, at := range append(r.hdsTwins(hostID, paneID), herdr.MeshPane{Host: hostID, Pane: paneID}) {
+		a.hds.reg.Activity(at.Host).MarkSeen(at.Pane)
+		r.ibxSawRow(ibxKeyOn(at.Host, "herdr:"+at.Pane))
+	}
 }
 
 // hdsFreshFor is how long a new tab shows without the snapshot listing it

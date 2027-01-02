@@ -139,15 +139,22 @@ type onceRig struct {
 	links []*websocket.Conn
 }
 
+// onceT4 is how Studio's t4 stands, on both computers.
+var onceT4 = "idle"
+
 // A named chat is called so by its own computer only: the other one knows
 // its terminal's title.
 func onceSnapshot(studio bool) map[string]any {
 	const here, there = "CORE-HERE", "CORE-STUDIO"
 	var tabs, panes []any
 	add := func(tab, ws, label, title, core, term, agent string) {
+		status := "idle"
+		if core == there && strings.HasSuffix(term, "t4") {
+			status = onceT4
+		}
 		tabs = append(tabs, map[string]any{"tab_id": tab, "workspace_id": ws, "number": len(tabs) + 1, "label": label, "agent_status": "idle", "pane_count": 1})
 		panes = append(panes, map[string]any{"pane_id": "hc:" + term, "terminal_id": term, "machine_id": core, "tab_id": tab, "workspace_id": ws,
-			"agent": agent, "agent_status": "idle", "cwd": "/code/" + ws, "terminal_title_stripped": title,
+			"agent": agent, "agent_status": status, "cwd": "/code/" + ws, "terminal_title_stripped": title,
 			"last_active": time.Now().Add(-time.Duration(len(tabs)) * time.Minute).UnixMilli()})
 	}
 	if studio {

@@ -483,11 +483,17 @@ func IsUnread(a *ActivityState, p Pane) bool {
 // (e.g. auto-snoozed on a usage limit) are excluded, and so are the chats
 // the user put away with their question (PutAway).
 func AttentionCount(s *State) int {
+	return attentionCount(s, func(*Pane) bool { return false })
+}
+
+// attentionCount is AttentionCount without the chats elsewhere says another
+// computer speaks for (mesh.go).
+func attentionCount(s *State, elsewhere func(*Pane) bool) int {
 	nowMs := time.Now().UnixMilli()
 	away := s.PutAway(nowMs)
 	n := 0
 	for _, p := range Leads(s.Snapshot) {
-		if p != nil && p.Agent != "" && p.AgentStatus == StatusBlocked && !p.IsSnoozed(nowMs) && !away(p.TabID) {
+		if p != nil && p.Agent != "" && p.AgentStatus == StatusBlocked && !p.IsSnoozed(nowMs) && !away(p.TabID) && !elsewhere(p) {
 			n++
 		}
 	}

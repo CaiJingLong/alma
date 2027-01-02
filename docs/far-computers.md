@@ -73,6 +73,11 @@ computer's own chats started it, nested under that chat.
 Desktop `hds_once.go` (the sidebar and ⌘K), `AgentFleet.swift`,
 `AgentFleet.kt`.
 
+It is also told once. On the desktop one computer speaks for each terminal
+(`herdr/mesh.go`): its own while it answers, else one that reaches it.
+Notifications and the Dock number go by that, and reading a chat marks it read
+on every computer that lists it (`hds_twins.go`).
+
 ## Without an Alma there, or with an older one
 
 A computer with hc and no running Alma is shown as before: what the terminal
