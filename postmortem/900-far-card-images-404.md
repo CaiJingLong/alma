@@ -4,7 +4,7 @@
 
 | 属性 | 值 |
 |------|-----|
-| **事故 ID** | PM-899 |
+| **事故 ID** | PM-900 |
 | **严重级别** | P1 |
 | **影响范围** | 桌面端：在 herdr 聊天里看另一台电脑（已配对的电脑，或 hc 网络里的机器）上智能体发来的 HTML 卡片 |
 | **引入** | `088f1ddb50` |
@@ -44,13 +44,25 @@ hc 网络里的机器是同一类错误：请求发给了“有这份列表的�
 - **报错**：连不上时写“无法连接 <电脑名>”，对方拒绝时写出对方给的原因，不再只有 `HTTP 404`。
 - 删掉了 `api.CardHTTPDo`：它让卡片代码绕开客户端自己拼地址，这次的错就出在那里。
 
+## 手机端的同类问题（服务端修复）
+
+手机用的是那台电脑的整个 API，已配对电脑的卡片不受影响。但智能体跑在 hc 网络的另一台机器上时，手机把图片请求发给列表所在的电脑，那边的 `/api/cards/herdr/asset` 用 `VerifySentFile` 在**自己的硬盘**上找页面：找不到就 404；两台电脑恰好有同一路径时，读到的是另一个文件。分享也走同一个检查，这时会把错的文件发布出去。
+
+- `VerifySentFile` 遇到别的机器的窗格直接报错，说明文件在哪台机器上，不再碰本机的同名文件。
+- `/api/cards/herdr/asset` 先问 `SentOnMachine`：页面确实是那个智能体发的，就从那台机器上读图片；只给页面所在文件夹和 `/tmp` 里的媒体文件。两个手机端不用发新版。
+- 没做：在手机上分享 hc 机器上的卡片。现在会写明文件在哪台机器上，但还分享不了。
+
+这一条由读代码得出，用测试覆盖，没有在两台真机之间试过。
+
 ## 教训
 
 1. 请求另一台电脑时，`sel.Backend` 只能用于 herdr 的路由，其他接口一律用 `hdcOwner(sel)`。`hdcOwnerURL` 的注释早就写了这一点，新代码没有用它。
 2. 交给页面或浏览器的地址要先过 `cardPageURL`。页面读得到自己的每一个地址。
 3. 404 要看是谁回的。代理自己的 404 带 `"code":"not_found"`，对方电脑的没有。
+4. 窗格可能在别的机器上。服务端凡是拿窗格给的路径去读文件，都要先看 `paneMachine`。
 
 ## 回归测试
 
 - `internal/herdr`：`TestRemotePageURL`
 - `internal/app`：`TestHdcWidgetPicturesOfAnotherComputer`、`TestHdFarCardButtons`
+- `server-go`：`TestSentOnMachine`、`TestHerdrAssetOfAnotherMachine`
