@@ -264,6 +264,9 @@ extension AgentKind {
 extension EnvironmentValues {
     /// A page is pushed over this list in its stack (PM-382).
     @Entry var agentsListCovered = false
+    /// The bar will stand down the right edge beside this page (iPhone Duo's
+    /// outer display): said by whoever puts it there, before its own look.
+    @Entry var railAhead = false
 }
 
 @MainActor
@@ -584,7 +587,12 @@ struct AgentsHomeView: View {
     /// iPhone Duo's outer display stands the bar up along the right edge.
     /// The buttons go down the side and leave the top strip empty, so the
     /// title goes back up there instead of heading the list.
-    @State private var rail = false
+    private var rail: Bool { railSeen ?? railAhead }
+    /// As RailProbe saw it: nil until it has looked, a turn after the page is
+    /// on screen. Starting from "no rail" drew the sidebar's layout first, on
+    /// every switch to herdr's tab, and then moved the whole list.
+    @State private var railSeen: Bool?
+    @Environment(\.railAhead) private var railAhead
     private var heading: Bool { sidebarSelection != nil && !rail }
     /// Over Alma's home on a phone the bar is hidden and the header is the
     /// page's own, as on the chats list it was pushed from (HeaderInPage).
@@ -933,7 +941,7 @@ struct AgentsHomeView: View {
             ComputerSheet(live: desktop, link: nil) { self.desktop = nil }
         }
         .background {
-            RailProbe(rail: $rail)
+            RailProbe(rail: Binding(get: { rail }, set: { railSeen = $0 }))
             // Whether the computer shown has boards, for the Boards row and
             // the menu's.
             if workspaceID == nil, active {
