@@ -712,12 +712,22 @@ func (a *App) hdcComposer(c *ui.Context, p *theme.Palette, s *hdcState, ps *hdcP
 				}
 				kept := hdcKeepOn(c, list, cur, func(cs *hdcCite) string { return "c" + strconv.Itoa(cs.id) }, hdcLeaveD)
 				list.Children(func() {
-					for _, k := range kept {
-						// One of several taken off folds away; the others close up.
-						hdcReveal(c, k.Key, !k.Leaving || len(d.cites) == 0, func() {
-							a.hdcCitePending(c, p, ps, d, k.V)
-						})
-					}
+					ctPendingList(c, "cite-list", len(d.cites), func(added func(int, ui.Element)) { // ct_cite.go
+						i := 0
+						for _, k := range kept {
+							row := ui.Column(c.Key(k.Key)).FillWidth().Shrink(0)
+							if !k.Leaving {
+								added(i, row)
+								i++
+							}
+							row.Children(func() {
+								// One of several taken off folds away; the others close up.
+								hdcReveal(c, "in", !k.Leaving || len(d.cites) == 0, func() {
+									a.hdcCitePending(c, p, ps, d, k.V)
+								})
+							})
+						}
+					})
 				})
 			})
 			hdcReveal(c, "atts", len(d.atts) > 0, func() {
