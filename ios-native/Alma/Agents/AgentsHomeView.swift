@@ -3260,7 +3260,7 @@ struct AgentsHomeView: View {
     @ViewBuilder
     private func sideSwitch(_ agents: AgentFleet?) -> some View {
         if let sidePick, workspaceID == nil {
-            SideSwitch(side: .herdr, desktop: app.hasScreen(on: agents?.primary?.scope)) { side in
+            SideSwitch(side: .herdr, desktop: app.offersScreen(on: agents?.primary?.scope)) { side in
                 if side == .screen {
                     guard app.status.isOnline else { return }
                     desktop = ScreenLiveModel(app: app, computer: agents?.primary?.scope)

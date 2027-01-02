@@ -77,7 +77,7 @@ func agyDetailPairs(labels []string, cur int, hint string) bool {
 // 2026-11-25).
 func ScreenDialog(screen string) bool {
 	lines := blankHcNotes(strings.Split(PromptStripAnsi(screen), "\n"))
-	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != nil || dimPrompt(lines) != nil {
+	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != nil || dimPrompt(lines) != nil || OmpAskShows(lines) {
 		return true
 	}
 	if row, _ := codexQueuedRow(lines); row >= 0 {
@@ -98,8 +98,8 @@ func ScreenDialog(screen string) bool {
 // queued messages" while a message waits for the turn to end (agy 1.5.25).
 func InputBoxShows(screen string) bool {
 	lines := blankHcNotes(strings.Split(PromptStripAnsi(screen), "\n"))
-	// agy's and omp's approval panels stand over their input boxes.
-	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || dimPrompt(lines) != nil {
+	// agy's and omp's panels stand over their input boxes.
+	if agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || dimPrompt(lines) != nil || OmpAskShows(lines) {
 		return false
 	}
 	if row, _ := codexQueuedRow(lines); row >= 0 {

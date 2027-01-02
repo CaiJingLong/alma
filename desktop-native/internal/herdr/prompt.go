@@ -82,12 +82,18 @@ type PendingPrompt struct {
 	Submit *PromptSubmit
 	// SubmitKeys submit it, where no cursor goes to its row (Dim).
 	SubmitKeys [][]string
+	// SubmitEmpty: it may be submitted with nothing ticked (omp's form goes on
+	// to its next question).
+	SubmitEmpty bool
 	// Cursor: the row the cursor is on, -1 when unknown.
 	Cursor int
 	// Bare: the choices carry no numbers on screen (theirs are made up), so
 	// an answer moves the cursor; Cancel: Esc dismisses it.
 	Bare   bool
 	Cancel bool
+	// CancelKeys dismiss it where one Esc does not (omp's form: the first
+	// only gives the keys to the composer).
+	CancelKeys [][]string
 	// Hints: the keys line under the choices ("Esc to cancel · Tab to amend").
 	Hints *string
 	// FromCall: built from the transcript's question alone (PromptFromCall),
@@ -335,7 +341,9 @@ func SamePrompt(a, b *PendingPrompt) bool {
 	jb, _ := json.Marshal(b.Context)
 	oa, _ := json.Marshal(a.Options)
 	ob, _ := json.Marshal(b.Options)
-	return IsSameQuestion(a, b) && a.Cursor == b.Cursor && a.FromCall == b.FromCall && strPtrEq(a.Header, b.Header) && strPtrEq(a.Hints, b.Hints) && string(ja) == string(jb) && string(oa) == string(ob)
+	ka, _ := json.Marshal([][][]string{a.SubmitKeys, a.CancelKeys})
+	kb, _ := json.Marshal([][][]string{b.SubmitKeys, b.CancelKeys})
+	return IsSameQuestion(a, b) && string(ka) == string(kb) && a.SubmitEmpty == b.SubmitEmpty && a.Cursor == b.Cursor && a.FromCall == b.FromCall && strPtrEq(a.Header, b.Header) && strPtrEq(a.Hints, b.Hints) && string(ja) == string(jb) && string(oa) == string(ob)
 }
 
 // MoveKeys is moveKeys.
@@ -390,6 +398,12 @@ func ParsePrompt(screen string) *PendingPrompt {
 		return p
 	}
 	if p := ompSwitchSheet(whole); p != nil {
+		return p
+	}
+	if p := codexHooks(whole); p != nil {
+		return p
+	}
+	if p := ompAsk(whole); p != nil {
 		return p
 	}
 	if p := codexQueuedQuestions(whole); p != nil {

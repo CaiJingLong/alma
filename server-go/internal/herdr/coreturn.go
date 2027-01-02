@@ -834,7 +834,7 @@ func runeLen(s string) int {
 // screen is a choice drawn without numbers, waiting for a key.
 func ShowsChoice(screen string) bool {
 	raw := crlf.Split(screen, -1)
-	if OmpApprovalRow(raw) >= 0 {
+	if OmpApprovalRow(raw) >= 0 || ompAskShows(raw) {
 		return true
 	}
 	hint := -1

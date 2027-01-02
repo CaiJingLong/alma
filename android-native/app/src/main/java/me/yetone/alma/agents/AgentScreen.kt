@@ -567,6 +567,11 @@ data class PendingPrompt(
     val tab: Int? = null,
     /** What submits it, where no cursor goes to its row (Dim). */
     val submitKeys: List<List<String>>? = null,
+    /** It goes in with nothing ticked too: omp's form takes a question left
+     *  without an answer. */
+    val submitEmpty: Boolean = false,
+    /** What dismisses it where one Esc doesn't (omp's form). */
+    val cancelKeys: List<List<String>>? = null,
 ) {
     data class Tab(val label: String, val done: Boolean)
 
@@ -940,6 +945,8 @@ data class PendingPrompt(
             ompApproval(whole)?.let { return it }
             DimPrompt.read(whole)?.let { return it }
             ompSwitchSheet(whole)?.let { return it }
+            CodexHooks.read(whole)?.let { return it }
+            OmpAsk.read(whole)?.let { return it }
             codexQueuedQuestions(whole)?.let { return it }
             val off = maxOf(0, whole.size - 40)
             var raw = whole.subList(off, whole.size)
@@ -1219,7 +1226,7 @@ data class PendingPrompt(
             val lines = blankHcNotes(screen.split("\n"))
             // agy's, omp's and Dim's panels, and Codex's queued async question
             // indicator, stand over their input boxes.
-            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || DimPrompt.read(lines) != null || codexQueuedRow(lines) != null) return false
+            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || OmpAsk.shows(lines) || DimPrompt.read(lines) != null || codexQueuedRow(lines) != null) return false
             var h = hintRow(lines)
             if (h < 0) {
                 val last = lines.indexOfLast { trimFrame(it).isNotEmpty() }
@@ -1457,7 +1464,7 @@ data class PendingPrompt(
          *  herdr.ScreenDialog. */
         fun screenDialog(screen: String): Boolean {
             val lines = blankHcNotes(screen.split("\n"))
-            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || ompSwitchSheet(lines) != null || DimPrompt.read(lines) != null || codexQueuedRow(lines) != null) return true
+            if (agyApprovalRow(lines) >= 0 || ompApprovalRow(lines) >= 0 || OmpAsk.shows(lines) || ompSwitchSheet(lines) != null || DimPrompt.read(lines) != null || codexQueuedRow(lines) != null) return true
             val h = hintRow(lines)
             // Keys above the input box are the transcript's: a dialog takes its place.
             return h >= 0 && !underInputBox(lines, h) && !inputBoxBelow(lines, h)
@@ -1465,8 +1472,12 @@ data class PendingPrompt(
 
         /** The screen ends in a choice the banner can answer, one the agent
          *  doesn't report itself blocked on (pi's /model, Claude Code's own
-         *  dialogs). */
-        fun screenAsks(plain: String): Boolean = screenDialog(plain) && parse(plain) != null
+         *  dialogs). [codex]: the screen is Codex's, whose own panels mostly
+         *  only tell. */
+        fun screenAsks(plain: String, codex: Boolean = false): Boolean {
+            val p = if (screenDialog(plain)) parse(plain) else null
+            return p != null && (!codex || CodexPanel.asks(plain, p))
+        }
 
         private fun isRule(t: String) = codePointLen(t) >= 3 && allIn(t, "─━═")
 
@@ -1626,7 +1637,7 @@ data class PendingPrompt(
         private enum class OmpChoiceKind { Approve, Remember, Deny }
         private data class OmpChoiceRow(val kind: OmpChoiceKind, val label: String, val selected: Boolean, val checked: Boolean? = null)
 
-        private fun isOmpApprovalBottom(t: String): Pair<Boolean, Boolean> {
+        internal fun isOmpApprovalBottom(t: String): Pair<Boolean, Boolean> {
             if (codePointLen(t) < 6) return false to false
             if (t.startsWith("╰") && t.endsWith("╯")) return false to allIn(t.substring(1, t.length - 1), "─")
             if (t.startsWith("└") && t.endsWith("┘")) return false to allIn(t.substring(1, t.length - 1), "─")
@@ -1640,7 +1651,7 @@ data class PendingPrompt(
             return t.startsWith("├") && t.endsWith("┤") && allIn(t.substring(1, t.length - 1), "─")
         }
 
-        private fun ompApprovalInner(line: String, ascii: Boolean): String? {
+        internal fun ompApprovalInner(line: String, ascii: Boolean): String? {
             val t = line.trim()
             val v = if (ascii) '|' else '│'
             if (t.length < 2 || t.first() != v || t.last() != v) return null

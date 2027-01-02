@@ -519,6 +519,9 @@ func parsePrompt(screen string) *pendingPrompt {
 	if p := dimPrompt(whole); p != nil {
 		return p
 	}
+	if ompAskShows(whole) {
+		return ompAsk(whole)
+	}
 	if p := codexQueuedPrompt(whole); p != nil {
 		return p
 	}

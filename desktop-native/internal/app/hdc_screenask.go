@@ -188,10 +188,15 @@ func (a *App) hdcPromptEsc(ps *hdcPaneSt, seen *herdr.PendingPrompt) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		if a.hdcPromptConfirm(ctx, ps, gen, seen) == nil {
+		now := a.hdcPromptConfirm(ctx, ps, gen, seen)
+		if now == nil {
 			return
 		}
-		if err := sel.Backend.SendKeys(ctx, sel.Pane.ID, "esc"); err != nil {
+		keys := now.CancelKeys
+		if len(keys) == 0 {
+			keys = [][]string{{"esc"}}
+		}
+		if err := hdcPromptKeys(ctx, sel, keys); err != nil {
 			return
 		}
 		for _, d := range []time.Duration{150, 450} {
