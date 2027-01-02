@@ -25,6 +25,8 @@ type picServer struct {
 	mu    sync.Mutex
 	plan  map[string][]int
 	asked []string
+	// folders is closed once the server answers where a chat's folder is.
+	folders chan struct{}
 }
 
 func (s *picServer) count(path string) (n int) {
@@ -50,8 +52,13 @@ func newPicServer(t *testing.T, plan map[string][]int) (*picServer, *api.Client)
 	if err := png.Encode(&pic, image.NewRGBA(image.Rect(0, 0, 120, 80))); err != nil {
 		t.Fatal(err)
 	}
-	s := &picServer{plan: plan}
+	s := &picServer{plan: plan, folders: make(chan struct{})}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := strings.CutPrefix(r.URL.Path, "/api/workspaces/"); ok {
+			<-s.folders
+			_, _ = w.Write([]byte(`{"id":"` + id + `","name":"x","path":"D:/` + id + `"}`))
+			return
+		}
 		path := r.URL.Query().Get("path")
 		s.mu.Lock()
 		s.asked = append(s.asked, path)
@@ -172,4 +179,58 @@ func TestMsgPicFailedRow(t *testing.T) {
 	s.set(path, 200)
 	a.msgPicsReconnected()
 	until("a new connection did not bring the picture", func() bool { _, ok := tt.Find("Image"); return ok && !failed() })
+}
+
+// A path relative to the chat's folder waits for the folder instead of
+// flashing an error, and two projects' ./chart.png are two pictures.
+func TestMsgPicRelative(t *testing.T) {
+	s, c := newPicServer(t, map[string][]int{"D:/one/chart.png": {200}})
+	a := New()
+	a.client = c
+	one, two := "one", "two"
+	a.threads = []api.Thread{{ID: "t1", WorkspaceID: &one}, {ID: "t2", WorkspaceID: &two}, {ID: "t3"}}
+	a.current = "t1"
+	pal := theme.For(true)
+	tt := ui.NewTester(func(cc *ui.Context) {
+		ui.Column(cc).Padding(20).Children(func() { a.w5MdImage(cc, pal, nil, "./chart.png", 300) })
+	}, 600, 400)
+	posted := make(chan func(), 32)
+	a.post = func(fn func()) { posted <- fn }
+	failed := func() bool { return tt.HasText("Failed to load: chart.png") }
+	shown := func() bool { _, ok := tt.Find("Image"); return ok }
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for i := 0; i < 400; i++ {
+			for len(posted) > 0 {
+				(<-posted)()
+			}
+			tt.Frame()
+			if ok() {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatalf("%s: %q", what, tt.Texts())
+	}
+	for range 5 {
+		tt.Frame()
+		if _, ok := tt.Find("Loading image..."); !ok || failed() {
+			t.Fatalf("the folder is not known yet, and the picture does not wait: %q", tt.Texts())
+		}
+	}
+	close(s.folders)
+	until("the picture did not come with its folder", shown)
+
+	a.current = "t2" // its folder has no such file
+	until("another project's chart.png stands in", func() bool { return failed() && !shown() })
+	if s.count("D:/two/chart.png") != 1 {
+		t.Errorf("asked for %q", s.asked)
+	}
+	a.current = "t3" // in no folder: nothing to ask again
+	until("no row in a chat without a folder", failed)
+	if tt.HasText("Retry") {
+		t.Error("Retry for a path that leads nowhere")
+	}
+	a.current = "t1"
+	until("the first picture is gone", shown)
 }

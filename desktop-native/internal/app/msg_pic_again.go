@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -85,14 +86,50 @@ func msgPathPlain(path string) string {
 // msgPicRetry forgets that u failed: the next frame asks for it again.
 func (a *App) msgPicRetry(u string) {
 	m := &a.msgState().media
-	if pic := m.pics[u]; pic != nil && pic.failed {
-		delete(m.pics, u)
+	key, _ := a.msgPicKey(u)
+	if pic := m.pics[key]; pic != nil && pic.failed {
+		delete(m.pics, key)
 	}
+}
+
+// msgPicKey is what a picture is kept under: its address, and for a path
+// relative to the chat's folder the whole path, as two projects each have
+// their own ./chart.png. waits is true while the folder is still asked for.
+func (a *App) msgPicKey(u string) (key string, waits bool) {
+	if !msgPicRelative(u) {
+		return u, false
+	}
+	if p, _, ok := a.w5ImgRef(u); ok {
+		return p, false
+	}
+	return u, a.cvThreadWorkspaceWaits()
+}
+
+// msgPicRelative reports a picture's path that starts at the chat's folder.
+func msgPicRelative(u string) bool {
+	return !strings.HasPrefix(u, "data:") && msgLocalImage(u) && !strings.HasPrefix(u, "file://") &&
+		!strings.HasPrefix(u, "/") && !filepath.IsAbs(u) && !(len(u) > 2 && u[1] == ':' && (u[2] == '/' || u[2] == '\\'))
+}
+
+// cvThreadWorkspaceWaits reports that the open chat has a folder whose path
+// has not arrived yet.
+func (a *App) cvThreadWorkspaceWaits() bool {
+	if a.client == nil || a.cvThreadWorkspace() != nil {
+		return false
+	}
+	id := cvThreadWorkspaceID(a.threadByID(a.current))
+	w := a.cv.ws[id]
+	return id != "" && w != nil && !w.loaded
 }
 
 // msgPicsReconnected tries the failed pictures again: the chat's computer
 // is back.
 func (a *App) msgPicsReconnected() {
+	for id, w := range a.cv.ws {
+		if w.loaded && w.w == nil { // the folder could not be asked for
+			delete(a.cv.ws, id)
+		}
+	}
 	m := &a.msgState().media
 	for u, pic := range m.pics {
 		if pic.failed {
@@ -103,7 +140,7 @@ func (a *App) msgPicsReconnected() {
 
 // msgPicFailed is what stands where a picture could not be loaded: its file
 // name (the whole address is the tooltip, and is often a path on another
-// computer) and Retry.
+// computer) and Retry, which a path that leads nowhere goes without.
 func (a *App) msgPicFailed(c *ui.Context, p *theme.Palette, u, name string) {
 	if name == "" {
 		name = u
@@ -118,6 +155,9 @@ func (a *App) msgPicFailed(c *ui.Context, p *theme.Palette, u, name string) {
 	ui.Row(c).AlignItems(ui.Center).Gap(6).Padding(2, 4, 2, 8).MinHeight(30).MaxWidthPercent(100).Radius(radiusMd).Background(p.Muted).Children(func() {
 		ui.Text(c, i18n.T("errors.mediaFailed", "Failed to load: {{url}}", "url", name)).FontSize(textSm).LineHeight(lhSm).
 			TextColor(p.MutedForeground).MaxLines(1).MinWidth(0).Shrink(1).Tooltip(tip)
+		if _, _, ok := a.w5ImgRef(u); !ok {
+			return
+		}
 		if mgBtn(c.Key("pic-retry"), p, btnOpt{V: btnGhost, Sm: true, Label: i18n.T("common.retry", "Retry")}).Clicked() {
 			a.msgPicRetry(u)
 		}

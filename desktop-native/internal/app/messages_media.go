@@ -111,7 +111,7 @@ func msgReadImageFile(ctx context.Context, client *api.Client, path, ws string) 
 			if ws == "" {
 				return nil, os.ErrNotExist
 			}
-			path = rcJoin(ws, path)
+			path = rcJoin(ws, strings.TrimPrefix(path, "./"))
 		}
 		return client.ArtFetchBytesWithin(ctx, rcAbsURL(client, path), 64<<20, msgPicPatience)
 	}
@@ -132,6 +132,11 @@ func msgKeepPic(m *msgMedia, cur string) func(string) bool {
 		if m.lb.img.lb.open {
 			for _, li := range m.lb.img.lb.imgs {
 				if li.url == k {
+					return true
+				}
+			}
+			for _, pic := range m.lb.img.pics { // kept under its whole path (msgPicKey)
+				if pic != nil && pic == m.pics[k] {
 					return true
 				}
 			}
@@ -170,7 +175,11 @@ func (a *App) msgTrimIdlePics() {
 func (a *App) msgPic(u string) *cvTeamPic {
 	m := &a.msgState().media
 	frame := a.picFrame.Load()
-	if pic := m.pics[u]; pic != nil {
+	key, waits := a.msgPicKey(u)
+	if waits {
+		return &cvTeamPic{loading: true}
+	}
+	if pic := m.pics[key]; pic != nil {
 		picCacheTouchAt(pic, frame)
 		return pic
 	}
@@ -179,8 +188,8 @@ func (a *App) msgPic(u string) *cvTeamPic {
 	}
 	pic := &cvTeamPic{loading: true}
 	picCacheTouchAt(pic, frame)
-	m.pics[u] = pic
-	if picCacheTrimAt(m.pics, msgKeepPic(m, u), frame, picCacheMaxEntries, picCacheMaxBytes) {
+	m.pics[key] = pic
+	if picCacheTrimAt(m.pics, msgKeepPic(m, key), frame, picCacheMaxEntries, picCacheMaxBytes) {
 		m.picsOver = true
 	}
 	ws := ""
@@ -199,11 +208,11 @@ func (a *App) msgPic(u string) *cvTeamPic {
 		a.update(func() {
 			pic.loading = false
 			defer a.z5PicDone(u, pic) // z5_picwait.go
-			if m.pics[u] != pic {
+			if m.pics[key] != pic {
 				return
 			}
 			if canceled {
-				delete(m.pics, u)
+				delete(m.pics, key)
 				return
 			}
 			if err != nil {
@@ -214,8 +223,8 @@ func (a *App) msgPic(u string) *cvTeamPic {
 			now := a.picFrame.Load()
 			pic.doneFrame = max(now, 1)
 			picCacheTouch(pic)
-			m.picsOver = picCacheTrimAt(m.pics, msgKeepPic(m, u), now, picCacheMaxEntries, picCacheMaxBytes)
-			if picIsLargeBitmap(src) && m.pics[u] == pic {
+			m.picsOver = picCacheTrimAt(m.pics, msgKeepPic(m, key), now, picCacheMaxEntries, picCacheMaxBytes)
+			if picIsLargeBitmap(src) && m.pics[key] == pic {
 				m.picsPendingRelease = true
 			}
 		})
