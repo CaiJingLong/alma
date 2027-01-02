@@ -7052,6 +7052,7 @@
             "exitFullScreen": "Exit Full Screen",
             "pip": "Picture in Picture",
             "newWindow": "Open in New Window",
+            "volume": "Volume",
             "bringBack": "Bring Back",
             "inWindow": "Showing in its own window",
             "inPip": "Showing in Picture in Picture",
