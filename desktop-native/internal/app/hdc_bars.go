@@ -1249,7 +1249,7 @@ func hdcCmdRows(cmd string) int {
 func hdcPromptContext(c *ui.Context, p *theme.Palette, pr *hdcPromptSt, ctx *herdr.PromptContext, maxH float32) {
 	ui.Column(c).FillWidth().Gap(4.875).Padding(0, 9.75).Children(func() {
 		title := ctx.Title
-		if title == "" && ctx.Command != nil {
+		if title == "" && ctx.Command != nil && !ctx.Untitled {
 			title = i18n.T("herdr.prompt.command", "Command")
 		}
 		if title != "" {

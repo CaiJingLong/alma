@@ -3687,7 +3687,7 @@ private struct PromptContextView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if context.raw == nil || !context.title.isEmpty {
+            if !context.title.isEmpty || context.raw == nil && !context.untitled {
                 Text(context.title.isEmpty ? String(localized: "Command") : context.title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.Text.secondary)
