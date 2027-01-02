@@ -67,6 +67,7 @@ type settingsWindow struct {
 	// prefs yet, the tab it last saw, and a row to bring into view.
 	foldOpen, foldInit bool
 	foldTab            string
+	counted            string // the section analytics last counted
 	navReveal          bool
 	navFolding         bool // that fold is on its way: no row in it slides
 
@@ -699,6 +700,10 @@ func (a *App) SettingsView(c *ui.Context) {
 	}
 	if !a.swTabShown(s.tab) { // a macOS-only section asked for elsewhere
 		s.tab = "general"
+	}
+	if s.tab != s.counted { // once a visit, by the section's id
+		s.counted = s.tab
+		a.gb1Track("settings_section_viewed", map[string]any{"section": s.tab}) // gb1_analytics.go
 	}
 	if c.Shortcut(0, ui.KeyEscape) && !s.anySelectOpen() && !a.w7PlSettingsModalOpen() {
 		if s.search != "" {
