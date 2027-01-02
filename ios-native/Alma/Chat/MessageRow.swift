@@ -2182,9 +2182,7 @@ struct ReasoningRow: View {
             .zIndex(1)
             if expanded {
                 // Flows in at an even pace, as in the activity rail.
-                Reveal(text: Self.joined(parts.map(\.text)), streaming: streaming, fromStart: false) { shown, live, tail in
-                    LiveThinking(text: shown, live: live, tail: tail)
-                }
+                FlowingThinking(text: Self.joined(parts.map(\.text)), streaming: streaming)
                 .padding(.leading, 12)
                 .overlay(alignment: .leading) { Rectangle().fill(Theme.Surface.separator).frame(width: 2) }
             }
