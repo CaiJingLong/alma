@@ -736,7 +736,7 @@ func (a *App) hdsShortcuts(c *ui.Context) {
 		case !cmdShiftA:
 		case hdsOnScreen(route), route == ibxRoute:
 			r.navigate(r.hdsSidePath(true))
-		case r.hdsHasOtherComputer():
+		case r.hdsDesktopTab():
 			r.navigate(r.hdsScreenPath())
 		}
 		return

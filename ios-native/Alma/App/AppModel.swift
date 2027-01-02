@@ -806,6 +806,13 @@ final class AppModel {
         return pairings.first { $0.id == computer }?.noDisplay != true
     }
 
+    /// Whether the lists offer that screen: a tab, or the button in their
+    /// bar. Hidden in Features to Show (GitHub: #1565), Control Computer in
+    /// the menus still opens it.
+    func offersScreen(on computer: String? = nil) -> Bool {
+        hasScreen(on: computer) && settings.shows(.remoteDesktop)
+    }
+
     /// The API client of the computer a page belongs to (nil for the active Mac).
     func api(on computer: String?) -> AlmaAPI? {
         guard let computer else { return api }
