@@ -5444,8 +5444,6 @@
         },
         "resizeColumn": "드래그해서 크기 조절, 두 번 클릭해서 맞춤",
         "railPin": "툴바 계속 열어 두기",
-        "dockPin": "이 채팅에서 계속 열어 두기",
-        "dockUnpin": "계속 열어 두기 해제",
         "railUnpin": "툴바 자동 숨기기",
         "railShow": "툴바 표시",
         "showExplorer": "탐색기 표시",

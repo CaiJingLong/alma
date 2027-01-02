@@ -5446,8 +5446,6 @@
         },
         "resizeColumn": "Drag to resize, double-click to fit",
         "railPin": "Keep toolbar open",
-        "dockPin": "Keep open in this chat",
-        "dockUnpin": "Stop keeping open",
         "railUnpin": "Auto-hide toolbar",
         "railShow": "Show toolbar",
         "showExplorer": "Show explorer",

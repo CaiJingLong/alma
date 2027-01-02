@@ -5411,8 +5411,6 @@
     },
     "resizeColumn": "Boyutu değiştirmek için sürükleyin, otomatik genişlik için çift tıklayın",
     "railPin": "Araç çubuğunu açık tut",
-    "dockPin": "Bu sohbetde açık tut",
-    "dockUnpin": "Açık tutmayı durdur",
     "railUnpin": "Araç çubuğunu otomatik gizle",
     "railShow": "Araç çubuğunu göster",
     "showExplorer": "Dosya Gezgini'ni göster",

@@ -5431,8 +5431,6 @@
         },
         "resizeColumn": "拖曳調整寬度，雙擊恢復自動寬度",
         "railPin": "固定工具列",
-        "dockPin": "固定在這個對話裡",
-        "dockUnpin": "取消固定",
         "railUnpin": "自動隱藏工具列",
         "railShow": "顯示工具列",
         "showExplorer": "顯示檔案樹",

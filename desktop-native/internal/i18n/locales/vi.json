@@ -5410,8 +5410,6 @@
         },
         "resizeColumn": "Kéo để đổi kích thước, nhấp đúp để vừa khít",
         "railPin": "Giữ thanh công cụ mở",
-        "dockPin": "Giữ mở trong cuộc trò chuyện này",
-        "dockUnpin": "Ngừng giữ mở",
         "railUnpin": "Tự động ẩn thanh công cụ",
         "railShow": "Hiện thanh công cụ",
         "showExplorer": "Hiện trình khám phá",
