@@ -70,6 +70,13 @@ func hdFarAlma(t *testing.T, w http.ResponseWriter, path, query string) {
 		_, _ = io.WriteString(w, `{"content":"package main\n","language":"go","size":13,"path":"main.go"}`)
 	case path == "/api/files-abs" && !strings.HasSuffix(q.Get("path"), "gone.pdf"):
 		_, _ = io.WriteString(w, `{"content":"","size":7}`)
+	case path == "/api/files-abs-binary" && strings.HasSuffix(q.Get("path"), ".pdf") && !strings.HasSuffix(q.Get("path"), "gone.pdf"):
+		_, _ = io.WriteString(w, "%PDF of "+q.Get("path"))
+	case path == "/api/herdr/sent" && strings.HasSuffix(q.Get("path"), "sent.pdf"):
+		_, _ = io.WriteString(w, "%PDF of "+q.Get("path"))
+	case path == "/api/herdr/sent":
+		w.WriteHeader(http.StatusNotFound) // as sent.go does for what no `alma send` sent
+		_, _ = io.WriteString(w, "not a file this pane's agent sent")
 	case path == "/api/herdr/models":
 		_, _ = io.WriteString(w, `{"models":[{"id":"mac2-model","label":"Mac2 model"}],"efforts":["low"],"launch":{"model":["--model","{model}"]}}`)
 	case path == "/api/herdr/agents":
@@ -308,6 +315,104 @@ func TestHdFarFileCards(t *testing.T) {
 		if strings.HasPrefix(q, "false") {
 			t.Errorf("asked on a way that refuses it: %s", q)
 		}
+	}
+}
+
+// A click on a file's card opens it, whether the agent sent the file or its
+// reply only names it, on a paired computer and on a machine alike. One a
+// reply named showed its page and then said "HTTP 404": it was asked for at
+// /api/herdr/sent, which has only what `alma send` sent.
+func TestHdFarFileCardOpens(t *testing.T) {
+	i18n.SetLanguage("en")
+	const host = "0123456789abcdef"
+	rh := herdr.NewRemoteHosts(herdr.RemoteHostsConfig{})
+	token, _, _, _ := rh.Info()
+	paired := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h, rest, ok := rh.ParsePath(r.URL.RequestURI())
+		if !ok || h != host {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		path, query, _ := strings.Cut(rest, "?")
+		hdFarAlma(t, w, path, query)
+	}))
+	defer paired.Close()
+	oldBase, oldShell := bdRemoteBase, rcShell
+	bdRemoteBase = func(h string) string { return paired.URL + herdr.ChatPrefix + token + "/" + h }
+	t.Cleanup(func() { bdRemoteBase, rcShell = oldBase, oldShell })
+	rig := newHdFarRig(t)
+
+	const named, sent = "/Users/me/out/Q3 report.pdf", "/Users/me/out/sent.pdf"
+	reply := "It is done: `" + named + "`\n"
+	send := []herdr.ChatItem{{ID: "t1", Kind: herdr.KindTool, Tool: &herdr.ToolCall{ID: "t1", Name: "Bash", Done: true, HasResult: true,
+		Input:  map[string]any{"command": "sh send.sh"},
+		Result: "✅ Sent " + sent + " to the user: it shows in their Alma chat as a file they can open.\n"}}}
+	pane := herdr.ChatPane{ID: "p1", Cwd: hdFarTestDir}
+	machine := &hdcSel{HostID: "local", Machine: "mac2", Pane: pane, Backend: herdr.NewChatBackend("local", rig.URL)}
+	remote := &hdcSel{HostID: host, HostName: "hq", Remote: true, Pane: pane, Backend: herdr.NewChatBackend(host, paired.URL+herdr.RemotePrefix+token+"/"+host)}
+	for _, tc := range []struct {
+		name string
+		sel  *hdcSel
+		path string
+		want string
+	}{
+		{"paired, named", remote, named, "%PDF of " + named},
+		{"paired, sent", remote, sent, "%PDF of " + sent},
+		{"machine, named", machine, named, "# on mac2\n"},
+		{"machine, sent", machine, sent, "# on mac2\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			hdcCardsMu.Lock()
+			clear(hdcCardsM)
+			clear(hdcCardsPrev)
+			hdcCardsMu.Unlock()
+			a, _, pump := hdFarApp(t, rig.URL, tc.sel)
+			defer a.Close()
+			var opened []string
+			rcShell.ready = func() bool { return true }
+			rcShell.open = func(p string) error { opened = append(opened, p); return nil }
+			rcShell.reveal = func(p string) { t.Errorf("revealed %s", p) }
+			ps := &hdcPaneSt{key: tc.sel.HostID + ":p1", sel: tc.sel}
+			a.hdcSt().panes = map[string]*hdcPaneSt{ps.key: ps}
+			p := paletteSoftDark
+			tt := ui.NewTester(func(c *ui.Context) {
+				ui.Column(c).Fill().Padding(20).Background(p.Background).Children(func() {
+					if tc.path == sent {
+						a.hdcSentCards(c, p, ps, send)
+					} else {
+						a.hdcFileCards(c, p, ps, reply)
+					}
+				})
+			}, 700, 400)
+			label := "Open " + rcBase(tc.path)
+			until := func(ok func() bool) bool {
+				for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(4 * time.Millisecond) {
+					pump()
+					tt.Advance(16 * time.Millisecond)
+					tt.Frame()
+					if ok() {
+						return true
+					}
+				}
+				return false
+			}
+			if !until(func() bool { _, ok := tt.Find(label); return ok }) {
+				t.Fatalf("no card for %s: %q", tc.path, tt.Texts())
+			}
+			if err := tt.Click(label); err != nil {
+				t.Fatal(err)
+			}
+			if !until(func() bool { return len(opened)+len(a.toasts) > 0 }) || len(opened) == 0 {
+				for _, it := range a.toasts {
+					t.Error(it.title)
+				}
+				t.Fatal("a click opened nothing")
+			}
+			t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(opened[0])) })
+			if b, err := os.ReadFile(opened[0]); err != nil || string(b) != tc.want || filepath.Base(opened[0]) != rcBase(tc.path) {
+				t.Fatalf("opened %s with %q (%v), want %q", opened[0], b, err, tc.want)
+			}
+		})
 	}
 }
 

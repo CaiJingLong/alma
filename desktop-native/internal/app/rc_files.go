@@ -160,6 +160,17 @@ func (a *App) sideLocalCopy(sd rcSide, p string) (string, error) {
 	return out, c.DownloadFile(a.ctx, u, out)
 }
 
+// rcShell is the system's side of opening a file, which tests stand in for.
+var rcShell = struct {
+	ready  func() bool
+	open   func(p string) error
+	reveal func(p string)
+}{
+	ready:  func() bool { return mygo.App.IsReady() },
+	open:   func(p string) error { return mygo.Shell.OpenPath(p) },
+	reveal: func(p string) { mygo.Shell.ShowItemInFolder(p) },
+}
+
 // rcOpenPath opens the file p in the system's app for it: a remote chat's
 // file is fetched first.
 func (a *App) rcOpenPath(p string) error { return a.sideOpenPath(a.rcSide(), p) }
@@ -170,7 +181,7 @@ func (a *App) sideOpenPath(sd rcSide, p string) error {
 		return nil
 	}
 	if !sd.remote {
-		return mygo.Shell.OpenPath(p)
+		return rcShell.open(p)
 	}
 	go func() {
 		local, err := a.sideLocalCopy(sd, p)
@@ -178,7 +189,7 @@ func (a *App) sideOpenPath(sd rcSide, p string) error {
 			a.update(func() { a.sideFileError(sd, p, err) })
 			return
 		}
-		a.update(func() { _ = mygo.Shell.OpenPath(local) })
+		a.update(func() { _ = rcShell.open(local) })
 	}()
 	return nil
 }
@@ -193,7 +204,7 @@ func (a *App) sideReveal(sd rcSide, p string) {
 		return
 	}
 	if !sd.remote {
-		mygo.Shell.ShowItemInFolder(p)
+		rcShell.reveal(p)
 		return
 	}
 	go func() {
@@ -202,7 +213,7 @@ func (a *App) sideReveal(sd rcSide, p string) {
 			a.update(func() { a.sideFileError(sd, p, err) })
 			return
 		}
-		a.update(func() { mygo.Shell.ShowItemInFolder(local) })
+		a.update(func() { rcShell.reveal(local) })
 	}()
 }
 
