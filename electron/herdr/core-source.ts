@@ -29,6 +29,7 @@ import {
     type HerdrAppLayout,
 } from './core-snapshot';
 import { renderRepaintScreen } from './core-screen';
+import { offPathLine } from './off-path';
 import { argConflict, commandNotFound, looksLikeShellPrompt, shellQuestion, startFailureDetail, startReturnedToShell } from './prompt';
 import {
     isPiAgent,
@@ -3053,11 +3054,13 @@ export class HerdrCoreSource {
             }
         }
         // What the screen said before: a "command not found" already there is an older one.
-        const before = (await this.screenText(pane)) ?? '';
-        const missingBefore = commandNotFound(before, agentProgram(kind)).length;
+        let before = (await this.screenText(pane)) ?? '';
+        let missingBefore = commandNotFound(before, agentProgram(kind)).length;
         const conflictsBefore = argConflict(before).length;
         const goalAsk = kind === 'codex' ? this.goalAskFor(pane, args) : 0;
-        await this.client.type(pane, [agentProgram(kind), ...args].map(shellQuote).join(' ') + '\r', { cols: t.cols ?? 80, rows: t.rows ?? 24 });
+        const line = [agentProgram(kind), ...args].map(shellQuote).join(' ');
+        const size = { cols: t.cols ?? 80, rows: t.rows ?? 24 };
+        await this.client.type(pane, line + '\r', size);
         if (supportsPermissionMode(kind)) {
             let startedMode: HerdrObservedPermissionMode | undefined =
                 reqPerm ?? (kind !== 'pi' || hasExplicitPermissionFlag(kind, args) ? permissionModeFromArgs(kind, args) : undefined);
@@ -3070,13 +3073,14 @@ export class HerdrCoreSource {
         if (typeof params.name === 'string' && params.name) this.started.set(params.name, pane);
         const asked = Number(params.timeout_ms) || 0;
         const grace = asked ? 0 : AGENT_START_GRACE_MS;
-        const deadline = Date.now() + (asked || AGENT_START_WAIT_MS);
+        let deadline = Date.now() + (asked || AGENT_START_WAIT_MS);
         const shellPid = t.foreground?.pid ?? t.pid ?? 0;
         // What was typed still runs: the shell it was typed at is not in front.
         let running = false;
         const canFastFail = !this.shellHidesChildren && !isWindowsShell(t);
         let exitedScreen: string | null = null;
         let seenAt = 0;
+        let again = !machineOf(pane) && !this.shellHidesChildren;
         for (let round = 1; Date.now() < deadline || (running && Date.now() < deadline + grace); round++) {
             await sleep(250);
             if (this.shellHidesChildren) await this.refreshProcesses();
@@ -3088,11 +3092,23 @@ export class HerdrCoreSource {
                 running = !(isShell(now) && (shellPid === 0 || (now.foreground?.pid ?? now.pid ?? 0) === shellPid));
             }
             if (!now || !this.agentOf(now)) {
-                // The shell has no such command (an agent this computer has, asked
-                // for on another machine): say so now, in its words, not in 30 s.
+                // The shell has no such command: try once more with the folder this
+                // computer has it in. With none (an agent this computer has, asked
+                // for on another machine) say so now, in its words, not in 30 s.
                 if (round % 4 === 0) {
                     const screen = (await this.screenText(pane)) ?? '';
                     const missing = commandNotFound(screen, agentProgram(kind));
+                    if (missing.length > missingBefore && again) {
+                        again = false;
+                        const found = await offPathLine(programName(t.foreground?.name || t.foreground?.argv?.[0] || ''), agentProgram(kind), line);
+                        if (found) {
+                            await this.client.type(pane, found + '\r', size);
+                            before = screen;
+                            missingBefore = missing.length;
+                            deadline = Date.now() + (asked || AGENT_START_WAIT_MS);
+                            continue;
+                        }
+                    }
                     if (missing.length > missingBefore) throw new HerdrRpcError('agent_not_found', `${kind} isn't installed there: ${missing[missing.length - 1]}`);
                     const conflicts = argConflict(screen);
                     if (conflicts.length > conflictsBefore) throw new HerdrRpcError('invalid_args', `${kind} rejected launch arguments (check your shell alias or wrapper): ${conflicts[conflicts.length - 1]}`);

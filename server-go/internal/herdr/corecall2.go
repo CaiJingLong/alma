@@ -961,14 +961,17 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 	if kind == "codex" {
 		goalAsk = s.goalAskFor(pane, args)
 	}
-	line := strings.Join(words, " ")
-	if env := sanitizeAgentEnv(p.Val("env")); len(env) > 0 {
-		line = withEnvVars(shellNameOf(t), line, env)
+	bare := strings.Join(words, " ")
+	typed := func(line string) string {
+		if env := sanitizeAgentEnv(p.Val("env")); len(env) > 0 {
+			line = withEnvVars(shellNameOf(t), line, env)
+		}
+		if onOne {
+			line = onAccount(shellNameOf(t), line, account)
+		}
+		return line
 	}
-	if onOne {
-		line = onAccount(shellNameOf(t), line, account)
-	}
-	if err := s.typeInto(pane, line+"\r", t); err != nil {
+	if err := s.typeInto(pane, typed(bare)+"\r", t); err != nil {
 		return nil, err
 	}
 	// The terminal says which account it is on until its session's file
@@ -1012,6 +1015,7 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 	exitedScreen := ""
 	hasExitedScreen := false
 	seenAt := 0.0
+	again := MachineOf(pane) == "" && !s.opts.Windows
 	for round := 1; s.now() < deadline || running && s.now() < deadline+grace; round++ {
 		s.sleep(250)
 		if s.opts.Windows {
@@ -1024,12 +1028,23 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 			running = !(IsShellTerminal(now) && (shellPid == 0 || pidOrFg(now) == shellPid))
 		}
 		if err != nil || s.Claude.AgentOf(now) == "" {
-			// The shell has no such command (an agent this computer has,
-			// asked for on another machine): say so now, in its words, not
-			// in 30 s.
+			// The shell has no such command: try once more with the folder
+			// this computer has it in. With none (an agent this computer
+			// has, asked for on another machine) say so now, in its words,
+			// not in 30 s.
 			if round%4 == 0 {
 				screen, _ := s.screenText(pane)
 				if missing := CommandNotFound(screen, program); len(missing) > missingBefore {
+					if again {
+						again = false
+						if line := offPathLine(shellNameOf(t), program, bare); line != "" {
+							if err := s.typeInto(pane, typed(line)+"\r", t); err != nil {
+								return nil, err
+							}
+							before, missingBefore, deadline = screen, len(missing), s.now()+wait
+							continue
+						}
+					}
 					return nil, &RPCError{Code: "agent_not_found", Message: kind + " isn't installed there: " + missing[len(missing)-1]}
 				}
 				if conflicts := ArgConflict(screen); len(conflicts) > conflictsBefore {

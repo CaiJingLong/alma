@@ -43,6 +43,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/server"
 	"github.com/yetone/alma/server-go/internal/sshlogin"
 	"github.com/yetone/alma/server-go/internal/store"
+	"github.com/yetone/alma/server-go/internal/usershell"
 	"github.com/yetone/alma/server-go/internal/winpath"
 )
 
@@ -330,6 +331,7 @@ func main() {
 		return
 	}
 	winpath.Repair()
+	usershell.Repair()
 	argv := os.Args[1:]
 	o := parseArgs(argv)
 	if !o.err && o.command == "build-version" {
