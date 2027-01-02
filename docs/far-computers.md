@@ -60,6 +60,19 @@ from "working" to "done" with nothing in between, since a notification is
 about that step. Asleep is what its computer says too: `farsleep.go` reads the
 list there again as soon as the rows say that it changed.
 
+## Listed once
+
+With all computers in one list, the same chat can come in both ways: from its
+own computer, and as the copy connected computers have of it. Every list that
+puts computers together shows it once, as its own computer has it (its name,
+its pin). Two rows are the same terminal when `machine_id` and the address on
+that machine agree (`MeshKey`), never by title. A copy shows while its own
+computer isn't answering. On the desktop it also stays where one of this
+computer's own chats started it, nested under that chat.
+
+Desktop `hds_once.go` (the sidebar and ⌘K), `AgentFleet.swift`,
+`AgentFleet.kt`.
+
 ## Without an Alma there, or with an older one
 
 A computer with hc and no running Alma is shown as before: what the terminal
