@@ -2668,6 +2668,9 @@ final class AgentChatModel {
     /// The session's latest todo list (from `/api/herdr/chat` and `/ws/herdr/chat` `todos`).
     private(set) var todos: [AgentPlan.Step] = []
     private(set) var hasServerTodos = false
+    /// The subagents its subagents started, with those they hang on
+    /// (AgentSubagentTree.swift).
+    private(set) var nestedSubagents: [NestedSubagent] = []
     /// The model and effort the session runs on; empty for other agents.
     private(set) var settings = HerdrAgentSettings()
     /// Sent from the phone and shown at once, before the transcript or the
@@ -2915,6 +2918,7 @@ final class AgentChatModel {
         let queued: [HerdrQueuedMessage]
         let hasServerTodos: Bool
         let todos: [AgentPlan.Step]
+        let subagents: [NestedSubagent]
         let settings: HerdrAgentSettings
     }
 
@@ -2940,6 +2944,7 @@ final class AgentChatModel {
                 queued: queued,
                 hasServerTodos: parsedTodos != nil,
                 todos: parsedTodos ?? [],
+                subagents: NestedSubagent.list(json?["subagents"]),
                 settings: settings
             )
         }.value
@@ -3119,6 +3124,7 @@ final class AgentChatModel {
                     session = nil
                     hasServerTodos = false
                     todos = []
+                    setNested([])
                     dropRecaps(unless: nil)
                     // The next session's first message shows on its own,
                     // not under the last session's talk.
@@ -3217,6 +3223,7 @@ final class AgentChatModel {
                     todos = []
                 }
             }
+            setNested(decoded.subagents)
             settings = decoded.settings
             phase = .ready
             missSince = nil
@@ -3314,6 +3321,9 @@ final class AgentChatModel {
                 missSince = nil
                 hasServerTodos = true
                 todos = AgentPlan.parse(j["todos"]) ?? []
+            case "subagents":
+                missSince = nil
+                setNested(NestedSubagent.list(j["subagents"]))
             case "queued":
                 missSince = nil
                 setQueued(HerdrQueuedMessage.list(j["queued"]))
@@ -3330,6 +3340,10 @@ final class AgentChatModel {
             }
         }
         return false
+    }
+
+    private func setNested(_ rows: [NestedSubagent]) {
+        if rows != nestedSubagents { nestedSubagents = rows }
     }
 
     func resolveStepSummaries(_ backend: any Backend, groups: [AgentChatGroup], working: Bool) async {
