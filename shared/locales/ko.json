@@ -7267,6 +7267,12 @@
             "skip": "신뢰 안 함",
             "next": "다음 항목 보기"
         },
+        "ompAsk": {
+            "progress": "{{total}}개 중 {{answered}}개 답변함",
+            "review": "이 답변을 보낼까요?",
+            "noAnswer": "답변 안 함",
+            "more": "선택지 더 보기"
+        },
         "prompt": {
             "waiting": "응답 대기 중",
             "typeSomething": "직접 입력",

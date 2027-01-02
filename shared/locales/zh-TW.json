@@ -7183,6 +7183,12 @@
             "skip": "不信任",
             "next": "看下一個"
         },
+        "ompAsk": {
+            "progress": "已答 {{answered}} / {{total}}",
+            "review": "提交這些回答？",
+            "noAnswer": "未回答",
+            "more": "顯示更多選項"
+        },
         "prompt": {
             "waiting": "等你回應",
             "typeSomething": "輸入內容",

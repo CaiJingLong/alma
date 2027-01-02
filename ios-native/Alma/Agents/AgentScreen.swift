@@ -595,6 +595,9 @@ struct PendingPrompt: Equatable, Sendable {
     var submit: (label: String, row: Int)?
     /// What submits it, where no cursor goes to its row (Dim).
     var submitKeys: [[String]]?
+    /// It goes in with nothing ticked too: omp's form takes a question left
+    /// without an answer.
+    var submitEmpty = false
     /// The row the cursor is on. Rows run the options, with `submit` among them.
     var cursor: Int?
     /// The choices carry no numbers on screen (Claude Code's own dialogs,
@@ -603,6 +606,8 @@ struct PendingPrompt: Equatable, Sendable {
     var bare = false
     /// The keys under the dialog say Esc dismisses it.
     var cancel = false
+    /// What dismisses it where one Esc doesn't (omp's form).
+    var cancelKeys: [[String]]?
     /// The keys line under the choices ("Esc to cancel · Tab to amend").
     var hints: String?
     /// One question of a few (Claude Code's AskUserQuestion): the row over
@@ -633,6 +638,7 @@ struct PendingPrompt: Equatable, Sendable {
     static func == (a: Self, b: Self) -> Bool {
         a.question == b.question && a.options == b.options && a.cursor == b.cursor && a.context == b.context && a.header == b.header && a.bare == b.bare && a.cancel == b.cancel
             && a.hints == b.hints && a.fromCall == b.fromCall && a.spaceToggles == b.spaceToggles && a.submitKeys == b.submitKeys
+            && a.submitEmpty == b.submitEmpty && a.cancelKeys == b.cancelKeys
             && a.tabs == b.tabs && a.tab == b.tab
             && a.submit?.label == b.submit?.label && a.submit?.row == b.submit?.row
     }
@@ -887,6 +893,7 @@ struct PendingPrompt: Equatable, Sendable {
         if let asked = dimPrompt(whole) { return asked }
         if let sheet = ompSwitchSheet(whole) { return sheet }
         if let review = codexHooks(whole) { return review }
+        if let form = ompAsk(whole) { return form }
         let off = max(0, whole.count - 40)
         var raw = Array(whole[off...])
         // A panel beside the prompt (Claude Code's diff view) shares its rows:
@@ -1136,7 +1143,7 @@ struct PendingPrompt: Equatable, Sendable {
     static func inputBoxShows(_ screen: String) -> Bool {
         let lines = blankHcNotes(screen.components(separatedBy: "\n"))
         // agy's, omp's and Dim's panels stand over their input boxes.
-        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || dimPrompt(lines) != nil { return false }
+        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || ompAskShows(lines) || dimPrompt(lines) != nil { return false }
         var h = hintRow(lines)
         if h == nil, let last = lines.lastIndex(where: { !$0.trimmingCharacters(in: frame).isEmpty }),
            lines[last].trimmingCharacters(in: frame).prefixMatch(of: /(\? for shortcuts|[Pp]ress \S+ to edit queued messages|[0-9]+ \S+ · \/[a-z]+)\b/) != nil {
@@ -1188,7 +1195,7 @@ struct PendingPrompt: Equatable, Sendable {
     /// its input box all through a turn. desktop-native's herdr.ScreenDialog.
     static func screenDialog(_ screen: String) -> Bool {
         let lines = blankHcNotes(screen.components(separatedBy: "\n"))
-        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || ompSwitchSheet(lines) != nil || dimPrompt(lines) != nil { return true }
+        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || ompAskShows(lines) || ompSwitchSheet(lines) != nil || dimPrompt(lines) != nil { return true }
         guard let h = hintRow(lines) else { return false }
         // Keys above the input box are the transcript's: a dialog takes its place.
         return !underInputBox(lines, h) && !inputBoxBelow(lines, h)
@@ -3819,7 +3826,7 @@ extension PendingPrompt {
         pattern: #"\bdeny and send\b"#,
         options: [.caseInsensitive])
 
-    private static func isOmpApprovalBottom(_ t: String) -> (ascii: Bool, ok: Bool) {
+    static func isOmpApprovalBottom(_ t: String) -> (ascii: Bool, ok: Bool) {
         guard t.count >= 6 else { return (false, false) }
         if t.hasPrefix("╰"), t.hasSuffix("╯") {
             return (false, t.dropFirst().dropLast().allSatisfy { $0 == "─" })
@@ -3841,7 +3848,7 @@ extension PendingPrompt {
         return t.hasPrefix("├") && t.hasSuffix("┤") && t.dropFirst().dropLast().allSatisfy { $0 == "─" }
     }
 
-    private static func ompApprovalInner(_ line: String, ascii: Bool) -> String? {
+    static func ompApprovalInner(_ line: String, ascii: Bool) -> String? {
         let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
         let v: Character = ascii ? "|" : "│"
         guard t.count >= 2, t.first == v, t.last == v else { return nil }

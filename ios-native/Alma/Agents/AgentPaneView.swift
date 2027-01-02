@@ -4132,7 +4132,7 @@ private struct AgentPromptBanner: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .layoutValue(key: PromptCardScrolls.self, value: 2)
                 if editing == nil, let label = prompt.submitLabel ?? (prompt.submitsByEnter ? String(localized: "Submit") : nil) {
-                    submitButton(label, in: prompt, ready: prompt.options.contains { o in
+                    submitButton(label, in: prompt, ready: prompt.submitEmpty || prompt.options.contains { o in
                         guard let sc = o.checked else { return false }
                         return pendingChecks[o.number] ?? sc
                     })
@@ -4364,16 +4364,16 @@ private struct AgentPromptBanner: View {
         }
     }
 
-    /// Esc, as the dialog's key hints offer: it goes at once, and comes back
-    /// saying why if the key doesn't reach the Mac.
+    /// Esc, as the dialog's key hints offer, or the keys that leave it: it
+    /// goes at once, and comes back saying why if the key doesn't reach the Mac.
     private func dismiss(_ seen: PendingPrompt) {
         Haptics.selection()
         onAnswer(seen)
         Task {
             var reason: String?
-            guard await confirm(seen, failed: { reason = $0 }) != nil else { return onNotSent(reason) }
+            guard let now = await confirm(seen, failed: { reason = $0 }) else { return onNotSent(reason) }
             do {
-                try await agents.sendKeys(pane, ["esc"])
+                try await send(now.cancelKeys ?? [["esc"]])
             } catch {
                 Haptics.notify(.error)
                 onNotSent(error.localizedDescription)

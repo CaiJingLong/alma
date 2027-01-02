@@ -7230,6 +7230,12 @@
             "skip": "信頼しない",
             "next": "次を表示"
         },
+        "ompAsk": {
+            "progress": "{{total}} 問中 {{answered}} 問に回答済み",
+            "review": "この回答を送信しますか？",
+            "noAnswer": "未回答",
+            "more": "ほかの選択肢を表示"
+        },
         "prompt": {
             "waiting": "あなたの応答待ち",
             "typeSomething": "入力する",

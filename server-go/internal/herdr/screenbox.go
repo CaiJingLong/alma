@@ -70,7 +70,7 @@ var agyFooter = lazyre.New(`^(\? for shortcuts|[Pp]ress \S+ to edit queued messa
 // input box's place.
 func InputBoxShows(screen string) bool {
 	lines := BlankHcNotes(crlf.Split(screen, -1))
-	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 || dimPrompt(lines) != nil {
+	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 || dimPrompt(lines) != nil || ompAskShows(lines) {
 		return false
 	}
 	h := hintRow(lines)
@@ -94,7 +94,7 @@ func InputBoxShows(screen string) bool {
 // input box under or around them.
 func DialogShows(screen string) bool {
 	lines := BlankHcNotes(crlf.Split(screen, -1))
-	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 || dimPrompt(lines) != nil {
+	if AgyApprovalRow(lines) >= 0 || OmpApprovalRow(lines) >= 0 || dimPrompt(lines) != nil || ompAskShows(lines) {
 		return true
 	}
 	h := hintRow(lines)

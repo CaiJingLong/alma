@@ -7253,6 +7253,12 @@
             "skip": "不信任",
             "next": "看下一个"
         },
+        "ompAsk": {
+            "progress": "已答 {{answered}} / {{total}}",
+            "review": "提交这些回答？",
+            "noAnswer": "未回答",
+            "more": "显示更多选项"
+        },
         "prompt": {
             "waiting": "等你回应",
             "typeSomething": "输入内容",

@@ -7269,6 +7269,12 @@
             "skip": "Don't trust",
             "next": "Show the next one"
         },
+        "ompAsk": {
+            "progress": "{{answered}} of {{total}} answered",
+            "review": "Send these answers?",
+            "noAnswer": "Not answered",
+            "more": "Show more choices"
+        },
         "prompt": {
             "waiting": "Waiting for you",
             "typeSomething": "Type something",

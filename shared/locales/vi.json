@@ -7190,6 +7190,12 @@
             "skip": "Không tin cậy",
             "next": "Xem mục tiếp theo"
         },
+        "ompAsk": {
+            "progress": "Đã trả lời {{answered}}/{{total}}",
+            "review": "Gửi các câu trả lời này?",
+            "noAnswer": "Chưa trả lời",
+            "more": "Hiện thêm lựa chọn"
+        },
         "prompt": {
             "waiting": "Đang chờ bạn",
             "typeSomething": "Nhập nội dung",

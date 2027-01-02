@@ -7222,6 +7222,12 @@
       "skip": "Güvenme",
       "next": "Sonrakini göster"
     },
+    "ompAsk": {
+      "progress": "{{answered}} / {{total}} yanıtlandı",
+      "review": "Bu yanıtlar gönderilsin mi?",
+      "noAnswer": "Yanıtlanmadı",
+      "more": "Diğer seçenekleri göster"
+    },
     "prompt": {
       "waiting": "Sizin bekleniyor",
       "typeSomething": "Bir şey yazın",
