@@ -416,6 +416,9 @@ func StartSession(call func(method string, params any, timeout time.Duration) (a
 		}
 		pause(pollMS)
 	}
+	if shellKeepsQuitKeys && MachineOf(paneID) == "" {
+		eraseQuitKeys(call, pause, paneID)
+	}
 	// Claude keeps sessions per folder: open it where it was.
 	if cwd := launch.Cwd; cwd != "" && now != nil {
 		if fg := now.Val("foreground_cwd"); jsonx.Truthy(fg) && fg != cwd {

@@ -233,6 +233,29 @@ func agentStands(d AgentDeps, paneID string) (runs, left bool) {
 	return true, false
 }
 
+// shellKeepsQuitKeys is whether the shell may get a Ctrl-C of quitAgent's
+// that came while the agent was leaving as the letter on that key: Windows
+// does with a Cyrillic layout, and the line then ran "ссpi" (GitHub: #1739).
+var shellKeepsQuitKeys = runtime.GOOS == "windows"
+
+// eraseQuitKeys takes such letters off the shell's line before the agent's
+// command is typed there: as many as quitAgent presses, with Backspace, the
+// one key every shell, mode and layout reads alike. A prompt with nothing
+// after it is left alone.
+func eraseQuitKeys(call func(method string, params any, timeout time.Duration) (any, error), pause func(ms int), paneID string) {
+	res, err := call("pane.read", paneRead(paneID), 3*time.Second)
+	if err != nil {
+		return
+	}
+	text, ok := ScreenText(res)
+	if !ok || LooksLikeShellPrompt(text) || ShellQuestion(text) != "" {
+		return
+	}
+	if _, err := call("pane.send_keys", obj("pane_id", paneID, "keys", keysOf("backspace", "backspace", "backspace", "backspace")), 10*time.Second); err == nil {
+		pause(200)
+	}
+}
+
 // agentDeps is directDeps.
 func (c *SleepCalls) agentDeps() AgentDeps {
 	return AgentDeps{Call: c.callDirect, Pause: c.pause, Kill: c.Kill, SessionOf: c.SessionOf}
