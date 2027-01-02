@@ -6640,6 +6640,7 @@
             "asksFirst": "{{name}} は始める前に確認を求めています。上で答えてから、メッセージを送ってください。",
             "agentFailed": "{{agent}} を起動できませんでした",
             "elsewhere": "ほかのワークスペース",
+            "otherComputer": "別のコンピュータ",
             "title": "新しいチャット",
             "hintStart": "開始",
             "hintWorkspace": "ワークスペース",

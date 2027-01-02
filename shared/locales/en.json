@@ -6678,6 +6678,7 @@
             "asksFirst": "{{name}} asks something before it starts. Answer it above, then send your message.",
             "agentFailed": "{{agent}} didn't start",
             "elsewhere": "In another workspace",
+            "otherComputer": "On another computer",
             "title": "New chat",
             "hintStart": "start",
             "hintWorkspace": "workspace",

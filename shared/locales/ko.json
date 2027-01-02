@@ -6676,6 +6676,7 @@
             "asksFirst": "{{name}}에서 시작하기 전에 묻는 것이 있어요. 위에서 답한 다음 메시지를 보내세요.",
             "agentFailed": "{{agent}} 에이전트가 시작되지 않았어요",
             "elsewhere": "다른 워크스페이스",
+            "otherComputer": "다른 컴퓨터",
             "title": "새 채팅",
             "hintStart": "시작",
             "hintWorkspace": "워크스페이스",
