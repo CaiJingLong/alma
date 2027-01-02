@@ -82,23 +82,14 @@ func msgFetchImage(ctx context.Context, client *api.Client, u, ws string) ([]byt
 			if p, err := url.PathUnescape(path); err == nil {
 				path = p
 			}
-		}
-		if client != nil && (client.Remote || webBuild) { // the chat's computer reads it (rc_files.go)
-			if !rcIsAbs(path) {
-				if ws == "" {
-					return nil, os.ErrNotExist
-				}
-				path = rcJoin(ws, path)
+		} else if plain := msgPathPlain(path); plain != "" {
+			b, err := msgReadImageFile(ctx, client, path, ws)
+			if !msgPicMissing(err) {
+				return b, err
 			}
-			return client.ArtFetchBytes(ctx, rcAbsURL(client, path), 64<<20)
+			path = plain
 		}
-		if !filepath.IsAbs(path) && !(len(path) > 2 && path[1] == ':') {
-			if ws == "" {
-				return nil, os.ErrNotExist
-			}
-			path = filepath.Join(ws, filepath.FromSlash(path))
-		}
-		return os.ReadFile(path)
+		return msgReadImageFile(ctx, client, path, ws)
 	}
 	if client == nil {
 		return nil, os.ErrNotExist
@@ -106,7 +97,31 @@ func msgFetchImage(ctx context.Context, client *api.Client, u, ws string) ([]byt
 	if strings.HasPrefix(u, "/") {
 		u = client.Base + u
 	}
+	if client.Remote {
+		return client.ArtFetchBytesWithin(ctx, u, 64<<20, msgPicPatience)
+	}
 	return client.ArtFetchBytes(ctx, u, 64<<20)
+}
+
+// msgReadImageFile reads a picture that is a file: on this disk, or on the
+// computer client talks to.
+func msgReadImageFile(ctx context.Context, client *api.Client, path, ws string) ([]byte, error) {
+	if client != nil && (client.Remote || webBuild) { // the chat's computer reads it (rc_files.go)
+		if !rcIsAbs(path) {
+			if ws == "" {
+				return nil, os.ErrNotExist
+			}
+			path = rcJoin(ws, path)
+		}
+		return client.ArtFetchBytesWithin(ctx, rcAbsURL(client, path), 64<<20, msgPicPatience)
+	}
+	if !filepath.IsAbs(path) && !(len(path) > 2 && path[1] == ':') {
+		if ws == "" {
+			return nil, os.ErrNotExist
+		}
+		path = filepath.Join(ws, filepath.FromSlash(path))
+	}
+	return os.ReadFile(path)
 }
 
 func msgKeepPic(m *msgMedia, cur string) func(string) bool {
@@ -178,7 +193,7 @@ func (a *App) msgPic(u string) *cvTeamPic {
 		b, src, err, canceled := picFetchAndDecode(
 			ctx,
 			holdForFetch,
-			func() ([]byte, error) { return msgFetchImage(ctx, client, u, ws) },
+			func() ([]byte, error) { return msgFetchImageAgain(ctx, client, u, ws) },
 			msgDecodeSafe, // a panic here, off the UI thread, would quit the app
 		)
 		a.update(func() {
@@ -247,9 +262,7 @@ func (a *App) msgImageFit(c *ui.Context, p *theme.Palette, ts *threadState, u, f
 	pic := a.msgPic(u)
 	switch {
 	case pic.failed:
-		ui.Row(c).Padding(3.25, 6.5).Radius(radiusMd).Background(p.Destructive.Alpha(.1)).Children(func() {
-			ui.Text(c, i18n.T("errors.mediaFailed", "Failed to load: {{url}}", "url", u)).FontSize(textSm).LineHeight(lhSm).TextColor(p.Destructive).MaxLines(1)
-		})
+		a.msgPicFailed(c, p, u, msgImageName(u, filename)) // msg_pic_again.go
 		return pic
 	case pic.src == nil:
 		ui.Box(c).Size(200, 150).Radius(radiusMd).Background(p.Muted).Label("Loading image...")

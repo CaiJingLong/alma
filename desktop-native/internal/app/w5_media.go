@@ -94,7 +94,7 @@ func (a *App) w5MdImageSet(c *ui.Context, p *theme.Palette, ts *threadState, u s
 	pic := a.msgPic(u)
 	switch {
 	case pic.failed:
-		w5ImgError(c, p, "Failed to load: "+resolved)
+		a.msgPicFailed(c, p, u, msgImageName(resolved, "")) // msg_pic_again.go
 		return
 	case pic.src == nil:
 		ui.Box(c).Size(200, 150).Radius(radiusMd).Background(p.Muted).Label("Loading image...")
