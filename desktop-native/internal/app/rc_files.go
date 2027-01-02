@@ -127,17 +127,25 @@ func rcBase(p string) string {
 // place, so opening it twice does not pile up copies.
 func (a *App) rcLocalCopy(p string) (string, error) { return a.sideLocalCopy(a.rcSide(), p) }
 
-func (a *App) sideLocalCopy(sd rcSide, p string) (string, error) {
-	sum := sha256.Sum256([]byte(sd.host + "\x00" + p))
+// rcCopyPath is where this computer keeps its copy, called name, of what
+// key tells from every other file copied here.
+func rcCopyPath(key, name string) (string, error) {
+	sum := sha256.Sum256([]byte(key))
 	dir := filepath.Join(os.TempDir(), "alma-remote", hex.EncodeToString(sum[:8]))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	name := rcBase(p)
 	if name == "" || name == "." || name == ".." {
 		name = "file"
 	}
-	out := filepath.Join(dir, name)
+	return filepath.Join(dir, name), nil
+}
+
+func (a *App) sideLocalCopy(sd rcSide, p string) (string, error) {
+	out, err := rcCopyPath(sd.host+"\x00"+p, rcBase(p))
+	if err != nil {
+		return "", err
+	}
 	if !sd.remote {
 		b, err := os.ReadFile(p)
 		if err != nil {

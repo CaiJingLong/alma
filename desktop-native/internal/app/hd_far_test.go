@@ -2,12 +2,14 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -469,5 +471,138 @@ func TestHdFarHomeIsTheirs(t *testing.T) {
 	}
 	if (*hdcSel)(nil).far() || filepath.IsAbs((*hdcSel)(nil).computer()) {
 		t.Fatal("no chat is taken for one elsewhere")
+	}
+}
+
+// The buttons of a card in a chat on another computer ask that computer's
+// own Alma, which has the page, and say why when it refuses.
+func TestHdFarCardButtons(t *testing.T) {
+	prevLang := i18n.Tag()
+	t.Cleanup(func() { i18n.SetLanguage(prevLang) })
+	i18n.SetLanguage("en")
+	const host, page = "0123456789abcdef", "/Users/me/out/card.html"
+	rh := herdr.NewRemoteHosts(herdr.RemoteHostsConfig{})
+	token, _, _, _ := rh.Info()
+	prevHot := fxRemoteHot.Swap(rh)
+	t.Cleanup(func() { fxRemoteHot.Store(prevHot) })
+
+	var mu sync.Mutex
+	var asked []string
+	fail := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		way, rest := "", ""
+		if far, ok := strings.CutPrefix(r.URL.Path, "/api/herdr/machine-alma/mac2"); ok {
+			way, rest = "machine", far
+		} else if h, far, ok := rh.ParsePath(r.URL.RequestURI()); ok && h == host {
+			way = "paired"
+			rest, _, _ = strings.Cut(far, "?")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if rest == "/api/health" {
+			_, _ = io.WriteString(w, `{"status":"ok"}`)
+			return
+		}
+		var req api.CardShareReq
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		mu.Lock()
+		asked = append(asked, strings.Join([]string{way, r.Method, rest, req.HerdrPane, req.HerdrPath}, " "))
+		code := fail
+		mu.Unlock()
+		switch {
+		case code == http.StatusBadGateway:
+			w.WriteHeader(code)
+			_, _ = io.WriteString(w, `{"error":{"code":"host_unreachable","message":"timeout"}}`)
+		case code != 0:
+			w.WriteHeader(code)
+			_, _ = io.WriteString(w, `{"error":"unauthorized"}`)
+		case rest == "/api/cards/export":
+			_, _ = io.WriteString(w, "<p>whole</p>")
+		case rest == "/api/cards/share":
+			_, _ = io.WriteString(w, `{"sourceKey":"`+req.SourceKey+`","slug":"s1","shareUrl":"https://share.alma.now/s/s1"}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"error":"Route not found"}`)
+		}
+	}))
+	defer srv.Close()
+	old := bdRemoteBase
+	bdRemoteBase = func(h string) string { return srv.URL + herdr.ChatPrefix + token + "/" + h }
+	t.Cleanup(func() { bdRemoteBase = old })
+	var files, urls []string
+	prevFile, prevURL := cardOpenFile, cardOpenExternal
+	cardOpenFile = func(p string) { files = append(files, p) }
+	cardOpenExternal = func(u string) { urls = append(urls, u) }
+	t.Cleanup(func() { cardOpenFile, cardOpenExternal = prevFile, prevURL })
+
+	for name, tc := range map[string]struct {
+		sel  *hdcSel
+		pane string
+	}{
+		"machine": {&hdcSel{HostID: "local", Machine: "mac2", Pane: herdr.ChatPane{ID: "hc:mac2/t1"}}, "hc:t1"},
+		"paired":  {&hdcSel{HostID: host, HostName: "Studio", Remote: true, Pane: herdr.ChatPane{ID: "hc:t1"}}, "hc:t1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a, _, pump := hdFarApp(t, srv.URL, tc.sel)
+			defer a.Close()
+			wait := func(what string, ok func() bool) {
+				t.Helper()
+				for end := time.Now().Add(10 * time.Second); !ok(); time.Sleep(4 * time.Millisecond) {
+					if pump(); time.Now().After(end) {
+						t.Fatal(what, "never came")
+					}
+				}
+			}
+			wait("its Alma", func() bool { return a.hdcOwner(tc.sel) != nil })
+			mu.Lock()
+			asked, fail, files, urls = nil, 0, nil, nil
+			mu.Unlock()
+			skey := "herdr:" + name
+			meta := bpgCardMeta{sourceKey: skey, herdrPane: hdcOwnPane(tc.sel), herdrPath: page, far: true,
+				computer: tc.sel.computerName(), owner: a.hdcOwner(tc.sel)}
+			in := &bpgInput{title: "Card", html: "<p>x</p>"}
+			st := a.cardShares()
+			st.loaded = true
+
+			a.cardOpenInBrowser("k", in, meta, false, 0)
+			wait("the copy", func() bool { return len(files) == 1 })
+			if b, _ := os.ReadFile(files[0]); string(b) != "<p>whole</p>" || filepath.Base(files[0]) != "card.html" {
+				t.Errorf("opened %s: %q", files[0], b)
+			}
+			a.cardPublishShare("k", in, meta, false, 7)
+			wait("the share", func() bool { return st.shares[skey] != nil })
+			mu.Lock()
+			want := []string{name + " POST /api/cards/export " + tc.pane + " " + page, name + " POST /api/cards/share " + tc.pane + " " + page}
+			if !slices.Equal(asked, want) {
+				t.Errorf("asked %q, want %q", asked, want)
+			}
+			mu.Unlock()
+
+			a.cardExportOffline(in, meta, false)
+			if len(urls) != 1 || !strings.Contains(urls[0], "/api/cards/export?") || !strings.Contains(urls[0], "pane="+url.QueryEscape(tc.pane)) {
+				t.Errorf("saved from %q", urls)
+			}
+
+			for code, want := range map[int]string{
+				http.StatusBadGateway:   "Can't reach " + tc.sel.computerName(),
+				http.StatusUnauthorized: tc.sel.computerName() + ": ",
+			} {
+				mu.Lock()
+				fail = code
+				mu.Unlock()
+				st.clearErr(skey)
+				a.cardPublishShare("k", in, meta, false, 7)
+				wait("the reason", func() bool { return st.errMsg[skey] != "" })
+				if !strings.HasPrefix(st.errMsg[skey], want) {
+					t.Errorf("%d says %q, want %q", code, st.errMsg[skey], want)
+				}
+			}
+			meta.owner = nil
+			st.clearErr(skey)
+			a.cardPublishShare("k", in, meta, false, 7)
+			wait("the reason", func() bool { return st.errMsg[skey] != "" })
+			if want := "Can't reach " + tc.sel.computerName(); st.errMsg[skey] != want {
+				t.Errorf("with no Alma there: %q, want %q", st.errMsg[skey], want)
+			}
+		})
 	}
 }
